@@ -1,0 +1,28 @@
+id: https://w3id.org/vera-ibp
+name: vera_ibp
+title: Vera IBP canonical model
+description: >-
+  The canonical data model and ontology for Vera IBP, organized in the ten
+  canonical domains of the product plan: Product, Network, Customer and
+  channel, Supplier, Time, Demand, Supply, Finance, Plan and decision, and
+  Agent and value. This one schema generates the table schemas, the graph
+  definitions and the documentation.
+version: 0.1.0
+prefixes:
+  linkml: https://w3id.org/linkml/
+  vibp: https://w3id.org/vera-ibp/
+default_prefix: vibp
+default_range: string
+imports:
+  - linkml:types
+  - core
+  - domains/product
+  - domains/network
+  - domains/customer
+  - domains/supplier
+  - domains/time
+  - domains/demand
+  - domains/supply
+  - domains/finance
+  - domains/plan
+  - domains/agent

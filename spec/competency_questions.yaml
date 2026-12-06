@@ -1,0 +1,110 @@
+# Competency questions: what the EKG must be able to answer.
+# Each question comes from an R1 feature in the Agentic IBP product plan
+# (Draft v0.1) and is backed by a planted story in the mock data, so the
+# test suite can check that the graph finds the right answer.
+# `uses` lists the ontology classes the answer needs; tests check they exist.
+questions:
+  - id: CQ01
+    question: Which finished goods and open customer orders depend, at any BOM level, on a component that has only one supplier?
+    r1_feature: Control tower and disruption response
+    persona: Supply / master planner
+    planted_story: A single-sourced main control board (one tier-1 supplier) is used in most refrigerators and washers.
+    uses: [Item, BomComponent, Supplies, Supplier, SalesOrder, OrderForItem, OrderedBy, Customer]
+
+  - id: CQ02
+    question: If the Port of Long Beach closes for two weeks, which inbound shipments, components, finished goods, customer orders and revenue are exposed?
+    r1_feature: Control tower and disruption response
+    persona: COO / Chief Supply Chain Officer
+    planted_story: Several in-transit ocean shipments of Asian components are routed through Long Beach during the strike window.
+    uses: [Site, Shipment, ShipmentViaPort, ShipmentCarries, PurchaseOrder, PoForItem, Item, BomComponent, SalesOrder, OrderForItem, PriceListEntry]
+
+  - id: CQ03
+    question: Which suppliers share a parent company, and how much of our component spend depends on that parent?
+    r1_feature: Supplier risk sensing
+    persona: Strategic sourcing / category buyer
+    planted_story: Three tier-2 resin and steel suppliers that look independent roll up to one parent group in the same region.
+    uses: [Supplier, SupplierOwnedBy, Feeds, Supplies, Item, Region, SupplierInRegion]
+
+  - id: CQ04
+    question: What was the EBITDA impact of the air-freight expedite decision, who approved it, which agent proposed it, and which options were rejected?
+    r1_feature: Decision P&L impact (air freight)
+    persona: Cost / plant controller
+    planted_story: An approved decision to air-freight control boards, with three options considered and the cost-versus-lost-margin trade-off recorded.
+    uses: [Decision, DecisionOption, DecisionHasOption, ApprovedBy, Person, AgentAction, ActionProposed, Agent, DecisionAffects]
+
+  - id: CQ05
+    question: Which components contain steel from the origin hit by the new tariff, and what is the cost impact by product family?
+    r1_feature: Tariff and landed-cost scenarios (R2 feature, data seeded in v1)
+    persona: Strategic sourcing, FP&A
+    planted_story: A 25% tariff on cold-rolled steel from one origin takes effect mid-year.
+    uses: [Tariff, TariffOnCommodity, TariffFromOrigin, Commodity, MadeOf, Item, BomComponent, ItemInFamily, ProductFamily, Supplies, Supplier, SupplierInRegion, StandardCost]
+
+  - id: CQ06
+    question: Which product families and P&L lines drive the EBITDA gap against budget in the current cycle's consensus plan?
+    r1_feature: Plan-to-budget reconciliation
+    persona: FP&A manager, CFO
+    planted_story: Cooking is behind budget on revenue, and refrigeration margin is squeezed by steel cost.
+    uses: [Gap, GapFoundIn, GapScopedTo, PlanVersion, FinancialPlanValue, BudgetValue, PnlLine, ProductFamily]
+
+  - id: CQ07
+    question: For a given scenario, what are revenue, COGS, gross margin and EBITDA by month and product family?
+    r1_feature: Volume-to-value translation
+    persona: FP&A manager
+    planted_story: The consensus and port-strike scenarios each have a financial plan version produced by a financial engine run.
+    uses: [Scenario, PlanVersion, VersionOfScenario, FinancialPlanValue, PnlLine, ProductFamily, Run, RunProduced]
+
+  - id: CQ08
+    question: Why did the plan-of-record gross margin for the next quarter change between last cycle and this cycle?
+    r1_feature: Decision log and plan-vs-actual tracker
+    persona: IBP process owner
+    planted_story: Between cycles, a price-increase assumption was added and a steel-cost assumption changed after a decision.
+    uses: [PlanningCycle, Scenario, ScenarioInCycle, ScenarioUses, Assumption, AssumptionAbout, Decision, DecisionChanges, PlanVersion, FinancialPlanValue]
+
+  - id: CQ09
+    question: Which existing products does the new washer cannibalize, and how much phase-out inventory is at risk?
+    r1_feature: Launch and phase-out planner (R2 feature, data seeded in v1)
+    persona: Product portfolio manager
+    planted_story: A new front-load washer launches and replaces an older model while that model still holds stock.
+    uses: [Item, Cannibalizes, Replaces, InventorySnapshot, ForecastValue]
+
+  - id: CQ10
+    question: Which key accounts' sales inputs persistently bias the consensus forecast?
+    r1_feature: Consensus forecasting with bias detection
+    persona: Demand planner
+    planted_story: One big-box retailer's sales inputs run about 15% above actuals every month.
+    uses: [ForecastValue, DemandHistory, Customer, PlanVersion, Kpi]
+
+  - id: CQ11
+    question: Which resources are over capacity in the consensus supply plan, and which products and customers are affected?
+    r1_feature: Constrained supply planning
+    persona: Supply / master planner
+    planted_story: The refrigeration assembly line in Tennessee runs above 100% in the Black Friday build weeks.
+    uses: [Resource, ResourceAtSite, CapacityWeekly, SupplyPlanValue, ProducedOn, Item, Gap, GapScopedTo]
+
+  - id: CQ12
+    question: Which master data records conflict across source systems (duplicate suppliers or customers, mismatched lead times or units)?
+    r1_feature: Self-healing master data
+    persona: Data steward
+    planted_story: The same suppliers and customers appear under different names and IDs in the ERP, CRM and planning sheet; some lead times differ.
+    uses: [Supplier, Customer, Supplies]
+
+  - id: CQ13
+    question: Which agent actions delivered value this cycle, which KPI did each move, how many dollars, and at what autonomy level?
+    r1_feature: Value ledger
+    persona: CFO, PE operating partner
+    planted_story: A handful of approved agent actions (expedite, rebalance, master data fix) have verified value ledger entries.
+    uses: [ValueLedgerEntry, LedgerCredits, LedgerMoved, AgentAction, ActionBy, Agent, Kpi]
+
+  - id: CQ14
+    question: For a number in the executive pack (e.g. next-quarter EBITDA in the consensus scenario), which run produced it, from which data snapshot, and under whose ownership?
+    r1_feature: Agent policy and audit console; grounded numbers
+    persona: Platform admin, CFO
+    planted_story: Every plan version links to the run that produced it and the cycle's data snapshot tag.
+    uses: [PlanVersion, Run, RunProduced, RunInCycle, PlanningCycle, PlanOwnedBy, Person]
+
+  - id: CQ15
+    question: Under the port-strike scenario, which key accounts face OTIF risk, ranked by revenue at risk?
+    r1_feature: Control tower and disruption response
+    persona: Chief Commercial / Revenue Officer
+    planted_story: Two key accounts have Black Friday orders that depend on components on the delayed shipments.
+    uses: [Customer, SalesOrder, OrderedBy, OrderForItem, Item, BomComponent, Shipment, ShipmentViaPort, Kpi]

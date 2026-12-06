@@ -1,0 +1,89 @@
+id: https://w3id.org/vera-ibp/network
+name: network
+title: Network domain
+description: Plants, distribution centers, ports and contract manufacturers, their production resources, regions and transport lanes.
+prefixes:
+  vibp: https://w3id.org/vera-ibp/
+  isa95: https://w3id.org/vera-ibp/ext/isa95/
+default_prefix: vibp
+default_range: string
+imports:
+  - ../core
+
+classes:
+  Region:
+    is_a: Node
+    description: A geography (country, state or sub-region). Regions nest to form the geography hierarchy.
+    annotations: {domain: network, graph_role: node, shared_dimension: "true"}
+    slots: [country_code]
+    attributes:
+      region_type: {description: "country, state or subregion."}
+
+  Site:
+    is_a: Node
+    description: A physical location in the network. Follows the ISA-95 site level.
+    close_mappings: [isa95:Site]
+    annotations: {domain: network, graph_role: node}
+    slots: [country_code]
+    attributes:
+      site_type: {range: SiteType, required: true}
+      latitude: {range: float}
+      longitude: {range: float}
+
+  Resource:
+    is_a: Node
+    description: A production resource at a plant, such as an assembly line. Follows the ISA-95 work-unit level.
+    close_mappings: [isa95:WorkUnit]
+    annotations: {domain: network, graph_role: node}
+    attributes:
+      resource_type: {}
+      weekly_capacity_hours: {range: float}
+
+  RegionWithin:
+    is_a: Edge
+    description: A region sits inside a larger region.
+    annotations: {domain: network, graph_role: edge, label: WITHIN}
+    slot_usage:
+      source_id: {range: Region}
+      target_id: {range: Region}
+
+  SiteInRegion:
+    is_a: Edge
+    description: A site is located in a region.
+    annotations: {domain: network, graph_role: edge, label: LOCATED_IN}
+    slot_usage:
+      source_id: {range: Site}
+      target_id: {range: Region}
+
+  ResourceAtSite:
+    is_a: Edge
+    description: A resource belongs to a site.
+    annotations: {domain: network, graph_role: edge, label: AT_SITE}
+    slot_usage:
+      source_id: {range: Resource}
+      target_id: {range: Site}
+
+  Lane:
+    is_a: Edge
+    description: A transport lane between two sites, with mode, transit time and cost.
+    annotations: {domain: network, graph_role: edge, label: LANE}
+    slot_usage:
+      source_id: {range: Site}
+      target_id: {range: Site}
+    slots: [currency_code]
+    attributes:
+      mode: {range: TransportMode, required: true}
+      transit_days: {range: integer}
+      cost_per_unit: {range: float}
+      carrier: {}
+
+  ProducedOn:
+    is_a: Edge
+    description: An item can be produced on a resource (one routing step), at a given rate.
+    annotations: {domain: network, graph_role: edge, label: PRODUCED_ON}
+    slot_usage:
+      source_id: {range: Item}
+      target_id: {range: Resource}
+    attributes:
+      units_per_hour: {range: float}
+      is_primary: {range: boolean}

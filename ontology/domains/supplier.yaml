@@ -1,0 +1,89 @@
+id: https://w3id.org/vera-ibp/supplier
+name: supplier
+title: Supplier domain
+description: Suppliers across tiers, their parent companies, contracts, what they supply and the ports they ship through.
+prefixes:
+  vibp: https://w3id.org/vera-ibp/
+default_prefix: vibp
+default_range: string
+imports:
+  - ../core
+
+classes:
+  Supplier:
+    is_a: Node
+    description: A supplier legal entity. Tier 1 supplies the company directly; tier 2 supplies a tier-1 supplier.
+    annotations: {domain: supplier, graph_role: node}
+    slots: [country_code]
+    attributes:
+      tier: {range: integer}
+      risk_score: {range: float, description: "0 (low) to 100 (high)."}
+      payment_terms_days: {range: integer}
+
+  Contract:
+    is_a: Node
+    description: A supply agreement with prices and terms.
+    annotations: {domain: supplier, graph_role: node}
+    slots: [valid_from, valid_to, currency_code]
+    attributes:
+      incoterm: {}
+      price_basis: {description: "fixed, index-linked or spot."}
+
+  Supplies:
+    is_a: Edge
+    description: A supplier supplies an item, with lead time, price and share of volume.
+    annotations: {domain: supplier, graph_role: edge, label: SUPPLIES}
+    slot_usage:
+      source_id: {range: Supplier}
+      target_id: {range: Item}
+    slots: [valid_from, valid_to, currency_code]
+    attributes:
+      lead_time_days: {range: integer}
+      unit_price: {range: float}
+      share_pct: {range: float, description: "Share of the item's volume from this supplier, 0 to 1."}
+      capacity_per_week: {range: float}
+      contract_id: {range: Contract}
+
+  SupplierOwnedBy:
+    is_a: Edge
+    description: A supplier is owned by a parent company (which is also a Supplier node).
+    annotations: {domain: supplier, graph_role: edge, label: OWNED_BY}
+    slot_usage:
+      source_id: {range: Supplier}
+      target_id: {range: Supplier}
+
+  Feeds:
+    is_a: Edge
+    description: A tier-2 supplier supplies an item to a tier-1 supplier.
+    annotations: {domain: supplier, graph_role: edge, label: FEEDS}
+    slot_usage:
+      source_id: {range: Supplier}
+      target_id: {range: Supplier}
+    attributes:
+      item_id: {range: Item}
+
+  ContractWith:
+    is_a: Edge
+    description: A contract is held with a supplier.
+    annotations: {domain: supplier, graph_role: edge, label: WITH_SUPPLIER}
+    slot_usage:
+      source_id: {range: Contract}
+      target_id: {range: Supplier}
+
+  SupplierInRegion:
+    is_a: Edge
+    description: A supplier is located in a region.
+    annotations: {domain: supplier, graph_role: edge, label: LOCATED_IN}
+    slot_usage:
+      source_id: {range: Supplier}
+      target_id: {range: Region}
+
+  ShipsThrough:
+    is_a: Edge
+    description: A supplier's goods enter the network through a port.
+    annotations: {domain: supplier, graph_role: edge, label: SHIPS_THROUGH}
+    slot_usage:
+      source_id: {range: Supplier}
+      target_id: {range: Site}
+    attributes:
+      share_pct: {range: float}

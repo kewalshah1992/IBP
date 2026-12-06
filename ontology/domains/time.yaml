@@ -1,0 +1,55 @@
+id: https://w3id.org/vera-ibp/time
+name: time
+title: Time domain and shared reference data
+description: The 4-4-5 fiscal calendar with telescoping planning buckets, plus units of measure and currencies.
+prefixes:
+  vibp: https://w3id.org/vera-ibp/
+default_prefix: vibp
+default_range: string
+imports:
+  - ../core
+
+classes:
+  FiscalPeriod:
+    is_a: Node
+    description: A fiscal week, month, quarter or year. Weeks roll up to months (4-4-5), months to quarters, quarters to years.
+    annotations: {domain: time, graph_role: node, shared_dimension: "true"}
+    attributes:
+      grain: {range: PeriodGrain, required: true}
+      start_date: {range: date, required: true}
+      end_date: {range: date, required: true}
+      fiscal_year: {range: integer}
+
+  PeriodRollsUp:
+    is_a: Edge
+    description: A fiscal period rolls up to the next coarser period.
+    annotations: {domain: time, graph_role: edge, label: ROLLS_UP_TO}
+    slot_usage:
+      source_id: {range: FiscalPeriod}
+      target_id: {range: FiscalPeriod}
+
+  UnitOfMeasure:
+    is_a: Dimension
+    description: A unit of measure such as EA, KG or HR.
+    annotations: {domain: time, graph_role: dimension, shared_dimension: "true"}
+    attributes:
+      code: {identifier: true}
+      description: {}
+
+  UomConversion:
+    is_a: Dimension
+    description: Conversion factor between two units, optionally item-specific.
+    annotations: {domain: time, graph_role: dimension, shared_dimension: "true"}
+    attributes:
+      from_uom: {range: UnitOfMeasure, required: true}
+      to_uom: {range: UnitOfMeasure, required: true}
+      item_id: {range: Item}
+      factor: {range: float, required: true}
+
+  Currency:
+    is_a: Dimension
+    description: An ISO 4217 currency.
+    annotations: {domain: time, graph_role: dimension, shared_dimension: "true"}
+    attributes:
+      code: {identifier: true}
+      description: {}
