@@ -22,8 +22,8 @@ The design follows the *Agentic IBP — Product Plan (Draft v0.1)*:
 |---|---|---|
 | 0 | Environment check, competency questions | Done |
 | 1 | Ontology v0 (LinkML), metrics registry, docs, tests | Done |
-| 2 | Mock data generator with planted stories | Next |
-| 3 | Iceberg lakehouse (bronze/silver/gold, snapshots, branches) | |
+| 2 | Mock data generator with planted stories, source catalog, answer key | **Done, in review** |
+| 3 | Iceberg lakehouse (bronze/silver/gold, snapshots, branches) | Next |
 | 4 | Entity resolution and shared dimensions | |
 | 5 | Graph layer (node/edge views, DuckPGQ property graph) | |
 | 6 | Validation: data quality and competency-question tests | |
@@ -38,8 +38,9 @@ Requires Python 3.11+ and [uv](https://docs.astral.sh/uv/).
 
 ```bash
 make setup   # create .venv and install
+make data    # generate the Halvern mock dataset into data/ (about 10 seconds)
 make test    # run the test suite
-make docs    # regenerate docs/ontology.md from the ontology
+make docs    # regenerate docs/ontology.md and docs/sources.md from the specs
 ```
 
 ## Repository layout
@@ -52,14 +53,31 @@ ontology/                 The canonical model (single source of truth)
   metrics.yaml            Metrics registry (each metric becomes a Kpi node)
 spec/
   competency_questions.yaml  What the EKG must answer, tied to R1 features and planted stories
+  sources.yaml            Source systems, tables, system of record, master ID rules, known quirks
 src/vera_ekg/
   ontology.py             Loads the ontology into a typed model used by every generator
-  gen_docs.py             Generates docs/ontology.md
+  gen_docs.py             Generates docs/ontology.md and docs/sources.md
+  mockgen/                Mock data generator for Halvern Home Appliances (python -m vera_ekg.mockgen)
 docs/
   ontology.md             Generated ontology reference
+  sources.md              Generated source-system reference
   plan.md                 Execution plan and design decisions
-tests/                    Structural tests (later: data and competency-question tests)
+  playbook.md             Step-by-step guide for doing this with a real client
+tests/                    Ontology, generator, data-quirk and planted-story tests
+data/                     Generated, not committed: raw/ (source systems), truth/ (answer key)
 ```
+
+## The demo company
+
+Halvern Home Appliances is fictional: refrigeration, laundry and cooking, about $800M of planned FY27 revenue,
+plants in Tennessee, Kentucky and Coahuila plus a contract manufacturer in Ningbo, six distribution
+centers, 111 customer accounts, 50 suppliers (39 direct). "Today" is 6 December 2026 (FY26-W50), in the
+middle of the FY26-M12 planning cycle.
+
+`make data` writes the data the way it would arrive from five systems (an SAP-like ERP, a
+Salesforce-like CRM, planning spreadsheets, external feeds and the Vera app), each with its own
+keys and quirks, plus the resolved **truth** and an **answer key** with the expected answer to every
+competency question. See [`docs/sources.md`](docs/sources.md).
 
 ## Reading the ontology
 

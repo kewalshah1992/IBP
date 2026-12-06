@@ -140,10 +140,58 @@ def render() -> str:
     return "\n".join(out)
 
 
+SOURCES = REPO_ROOT / "spec" / "sources.yaml"
+SOURCES_DOC = REPO_ROOT / "docs" / "sources.md"
+
+
+def render_sources() -> str:
+    spec = yaml.safe_load(SOURCES.read_text())
+    out: list[str] = []
+    w = out.append
+    w("# Source systems for Halvern Home Appliances (fictional)")
+    w("")
+    w("> Generated from `spec/sources.yaml` by `python -m vera_ekg.gen_docs`. Do not edit by hand.")
+    w("")
+    w("Run `make data` to generate the data into `data/raw/<system>/` (source tables) and `data/truth/` "
+      "(the resolved truth and `answer_key.json`).")
+    w("")
+    for key, sys in spec["systems"].items():
+        w(f"## {sys['name']} (`{key}`, {sys['format']})")
+        w("")
+        w(" ".join(str(sys["description"]).split()))
+        w("")
+        if sys.get("ontology_native"):
+            w("Tables (already ontology-shaped): " + ", ".join(f"`{t}`" for t in sys["tables"]))
+            w("")
+            continue
+        w("| Table | Description | Key | Feeds |")
+        w("|---|---|---|---|")
+        for t, d in sys["tables"].items():
+            w(f"| `{t}` | {_cell(d['description'])} | {', '.join(d['key'])} | {', '.join(f'`{f}`' for f in d['feeds'])} |")
+        w("")
+    w("## System of record and master IDs")
+    w("")
+    w("| Node type | System | Table | Key | Master ID |")
+    w("|---|---|---|---|---|")
+    for node, d in spec["system_of_record"].items():
+        key = d["key"] if isinstance(d["key"], str) else ", ".join(d["key"])
+        w(f"| `{node}` | {d['system']} | `{d['table']}` | {key} | {_cell(str(d['master_id']))} |")
+    w("")
+    w("## Known quirks")
+    w("")
+    w("| ID | Where | Quirk | Handled in |")
+    w("|---|---|---|---|")
+    for q in spec["quirks"]:
+        w(f"| {q['id']} | {q['system']}.{q['table']} | {_cell(q['description'])} | {q['handled_in']} |")
+    w("")
+    return "\n".join(out)
+
+
 def main() -> None:
     DOCS.parent.mkdir(parents=True, exist_ok=True)
     DOCS.write_text(render())
-    print(f"wrote {DOCS.relative_to(REPO_ROOT)}")
+    SOURCES_DOC.write_text(render_sources())
+    print(f"wrote {DOCS.relative_to(REPO_ROOT)} and {SOURCES_DOC.relative_to(REPO_ROOT)}")
 
 
 if __name__ == "__main__":

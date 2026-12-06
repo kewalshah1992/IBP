@@ -41,14 +41,14 @@ to trace to a stored query, model run or solver output (`Run` nodes).
 | Story | Competency questions | R1 feature |
 |---|---|---|
 | Single-sourced main control board used across many SKUs | CQ01, CQ04 | Control tower |
-| Port of Long Beach strike during Black Friday build | CQ02, CQ15 | Disruption response |
+| Port of Long Beach strike in January, ahead of Presidents' Day orders | CQ02, CQ15 | Disruption response |
 | Three "independent" tier-2 suppliers share a parent group | CQ03 | Supplier risk |
 | Air-freight expedite decision with EBITDA impact | CQ04, CQ13 | Decision P&L impact |
 | 25% tariff on cold-rolled steel from one origin | CQ05, CQ08 | Tariff scenarios |
 | EBITDA gap against budget (cooking revenue, refrigeration margin) | CQ06 | Plan-to-budget |
 | New front-load washer cannibalizes and replaces an older model | CQ09 | Portfolio |
 | One retailer's sales inputs run about 15% high | CQ10 | Consensus bias |
-| Refrigeration line over capacity in Black Friday build weeks | CQ11 | Constrained supply |
+| French door line over capacity in the Black Friday build (FY27 weeks 40-43) | CQ11 | Constrained supply |
 | Duplicate suppliers and customers across source systems | CQ12 | Master data |
 
 ## Phases

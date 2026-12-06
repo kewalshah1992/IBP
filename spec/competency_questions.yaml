@@ -5,10 +5,10 @@
 # `uses` lists the ontology classes the answer needs; tests check they exist.
 questions:
   - id: CQ01
-    question: Which finished goods and open customer orders depend, at any BOM level, on a component that has only one supplier?
+    question: Which single-sourced components put the most finished goods and open customer orders at risk, counting every BOM level?
     r1_feature: Control tower and disruption response
     persona: Supply / master planner
-    planted_story: A single-sourced main control board (one tier-1 supplier) is used in most refrigerators and washers.
+    planted_story: The main control board has one tier-1 supplier and is used in most refrigerators and laundry products, so it ranks first. In the raw ERP data it looks dual-sourced, because that supplier was entered twice; only entity resolution reveals the single source.
     uses: [Item, BomComponent, Supplies, Supplier, SalesOrder, OrderForItem, OrderedBy, Customer]
 
   - id: CQ02
@@ -106,5 +106,5 @@ questions:
     question: Under the port-strike scenario, which key accounts face OTIF risk, ranked by revenue at risk?
     r1_feature: Control tower and disruption response
     persona: Chief Commercial / Revenue Officer
-    planted_story: Two key accounts have Black Friday orders that depend on components on the delayed shipments.
+    planted_story: Key accounts have Presidents' Day orders (FY27-W06 to W09) for products that use the delayed main control boards.
     uses: [Customer, SalesOrder, OrderedBy, OrderForItem, Item, BomComponent, Shipment, ShipmentViaPort, Kpi]
