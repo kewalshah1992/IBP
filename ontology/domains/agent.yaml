@@ -1,0 +1,127 @@
+id: https://w3id.org/vera-ibp/agent
+name: agent
+title: Agent and value domain
+description: >-
+  Agents, the policies that bound them, their actions and autonomy levels, the
+  KPI registry, and value ledger entries that tie actions to KPIs and dollars.
+prefixes:
+  vibp: https://w3id.org/vera-ibp/
+default_prefix: vibp
+default_range: string
+imports:
+  - ../core
+
+classes:
+  Agent:
+    is_a: Node
+    description: An AI agent in the hierarchy (orchestrator, process or task agent).
+    annotations: {domain: agent, graph_role: node}
+    attributes:
+      agent_type: {description: "orchestrator, process or task."}
+      ibp_step: {description: "The IBP cycle step the agent serves."}
+      default_autonomy: {range: AutonomyLevel}
+
+  Policy:
+    is_a: Node
+    description: A rule that bounds what an agent may do alone, e.g. "expedites above $25k need approval".
+    annotations: {domain: agent, graph_role: node}
+    slots: [currency_code]
+    attributes:
+      rule: {required: true}
+      threshold_value: {range: float}
+      threshold_unit: {}
+      max_autonomy: {range: AutonomyLevel}
+
+  AgentAction:
+    is_a: Node
+    description: Something an agent proposed or did, with the autonomy level it used and a reasoning summary.
+    annotations: {domain: agent, graph_role: node}
+    attributes:
+      action_type: {}
+      autonomy_used: {range: AutonomyLevel}
+      status: {range: ActionStatus}
+      created_at: {range: datetime}
+      reasoning_summary: {}
+
+  Kpi:
+    is_a: Node
+    description: A metric from the semantic layer's registry, defined once and used by dashboards, agents and finance.
+    annotations: {domain: agent, graph_role: node, shared_dimension: "true"}
+    attributes:
+      definition: {}
+      unit: {}
+      direction: {description: "higher_is_better or lower_is_better."}
+
+  ValueLedgerEntry:
+    is_a: Node
+    description: Value credited to an agent action, in KPI movement and dollars, with finance verification.
+    annotations: {domain: agent, graph_role: node}
+    attributes:
+      amount_usd: {range: float}
+      kpi_delta: {range: float}
+      period_id: {range: FiscalPeriod}
+      verified_by_finance: {range: boolean}
+
+  ActionBy:
+    is_a: Edge
+    description: An action was performed by an agent.
+    annotations: {domain: agent, graph_role: edge, label: PERFORMED_BY}
+    slot_usage:
+      source_id: {range: AgentAction}
+      target_id: {range: Agent}
+
+  ActionUnderPolicy:
+    is_a: Edge
+    description: An action was checked against a policy.
+    annotations: {domain: agent, graph_role: edge, label: UNDER_POLICY}
+    slot_usage:
+      source_id: {range: AgentAction}
+      target_id: {range: Policy}
+
+  ActionProposed:
+    is_a: Edge
+    description: An action proposed a decision.
+    annotations: {domain: agent, graph_role: edge, label: PROPOSED}
+    slot_usage:
+      source_id: {range: AgentAction}
+      target_id: {range: Decision}
+
+  ActionUsedRun:
+    is_a: Edge
+    description: An action relied on a run (query, model or solver).
+    annotations: {domain: agent, graph_role: edge, label: USED_RUN}
+    slot_usage:
+      source_id: {range: AgentAction}
+      target_id: {range: Run}
+
+  ActionOnBehalfOf:
+    is_a: Edge
+    description: An action was taken on behalf of a person, under that person's access.
+    annotations: {domain: agent, graph_role: edge, label: ON_BEHALF_OF}
+    slot_usage:
+      source_id: {range: AgentAction}
+      target_id: {range: Person}
+
+  AgentGovernedBy:
+    is_a: Edge
+    description: An agent is bound by a policy.
+    annotations: {domain: agent, graph_role: edge, label: GOVERNED_BY}
+    slot_usage:
+      source_id: {range: Agent}
+      target_id: {range: Policy}
+
+  LedgerCredits:
+    is_a: Edge
+    description: A value ledger entry credits an agent action.
+    annotations: {domain: agent, graph_role: edge, label: CREDITS}
+    slot_usage:
+      source_id: {range: ValueLedgerEntry}
+      target_id: {range: AgentAction}
+
+  LedgerMoved:
+    is_a: Edge
+    description: A value ledger entry records movement in a KPI.
+    annotations: {domain: agent, graph_role: edge, label: MOVED}
+    slot_usage:
+      source_id: {range: ValueLedgerEntry}
+      target_id: {range: Kpi}

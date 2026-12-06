@@ -1,0 +1,107 @@
+id: https://w3id.org/vera-ibp/finance
+name: finance
+title: Finance domain
+description: The P&L line hierarchy and tariffs as nodes; standard costs, budget, actuals, financial plans and FX as facts.
+prefixes:
+  vibp: https://w3id.org/vera-ibp/
+default_prefix: vibp
+default_range: string
+imports:
+  - ../core
+
+classes:
+  PnlLine:
+    is_a: Node
+    description: A line of the management P&L (revenue, COGS lines, freight, tariffs, gross margin, SG&A, EBITDA). Lines roll up to subtotals.
+    annotations: {domain: finance, graph_role: node, shared_dimension: "true"}
+    attributes:
+      line_type: {}
+      sign: {range: integer, description: "+1 adds to the parent subtotal, -1 subtracts."}
+      is_subtotal: {range: boolean}
+      sort_order: {range: integer}
+
+  Tariff:
+    is_a: Node
+    description: An import duty on a commodity from an origin, with a rate and an effective date.
+    annotations: {domain: finance, graph_role: node}
+    attributes:
+      rate_pct: {range: float}
+      effective_date: {range: date}
+      legal_reference: {}
+
+  PnlRollsUp:
+    is_a: Edge
+    description: A P&L line rolls up to a subtotal line.
+    annotations: {domain: finance, graph_role: edge, label: ROLLS_UP_TO}
+    slot_usage:
+      source_id: {range: PnlLine}
+      target_id: {range: PnlLine}
+
+  TariffOnCommodity:
+    is_a: Edge
+    description: A tariff applies to a commodity.
+    annotations: {domain: finance, graph_role: edge, label: APPLIES_TO}
+    slot_usage:
+      source_id: {range: Tariff}
+      target_id: {range: Commodity}
+
+  TariffFromOrigin:
+    is_a: Edge
+    description: A tariff applies to goods from an origin region.
+    annotations: {domain: finance, graph_role: edge, label: FROM_ORIGIN}
+    slot_usage:
+      source_id: {range: Tariff}
+      target_id: {range: Region}
+
+  StandardCost:
+    is_a: Fact
+    description: Standard unit cost by item, site and fiscal year, split into material, labor, overhead and inbound freight.
+    annotations: {domain: finance, graph_role: fact, grain: "item_id, site_id, fiscal_year"}
+    slots: [currency_code]
+    attributes:
+      item_id: {range: Item, required: true}
+      site_id: {range: Site, required: true}
+      fiscal_year: {range: integer, required: true}
+      material_cost: {range: float}
+      labor_cost: {range: float}
+      overhead_cost: {range: float}
+      freight_cost: {range: float}
+
+  BudgetValue:
+    is_a: Fact
+    description: Annual budget by P&L line, product family and fiscal month.
+    annotations: {domain: finance, graph_role: fact, grain: "pnl_line_id, product_family_id, fiscal_month"}
+    slots: [fiscal_month, currency_code]
+    attributes:
+      pnl_line_id: {range: PnlLine, required: true}
+      product_family_id: {range: ProductFamily, required: true}
+      amount: {range: float}
+
+  ActualPnl:
+    is_a: Fact
+    description: Closed actuals by P&L line, product family and fiscal month.
+    annotations: {domain: finance, graph_role: fact, grain: "pnl_line_id, product_family_id, fiscal_month"}
+    slots: [fiscal_month, currency_code]
+    attributes:
+      pnl_line_id: {range: PnlLine, required: true}
+      product_family_id: {range: ProductFamily, required: true}
+      amount: {range: float}
+
+  FinancialPlanValue:
+    is_a: Fact
+    description: The financial view of one plan version, by P&L line, product family and fiscal month.
+    annotations: {domain: finance, graph_role: fact, grain: "plan_version_id, pnl_line_id, product_family_id, fiscal_month"}
+    slots: [fiscal_month, currency_code]
+    attributes:
+      plan_version_id: {range: PlanVersion, required: true}
+      pnl_line_id: {range: PnlLine, required: true}
+      product_family_id: {range: ProductFamily, required: true}
+      amount: {range: float}
+
+  FxRate:
+    is_a: Fact
+    description: Monthly average exchange rate to USD.
+    annotations: {domain: finance, graph_role: fact, grain: "currency_code, fiscal_month"}
+    slots: [currency_code, fiscal_month]
+    attributes:
+      rate_to_usd: {range: float}

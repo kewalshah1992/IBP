@@ -1,0 +1,60 @@
+id: https://w3id.org/vera-ibp/customer
+name: customer
+title: Customer and channel domain
+description: Sales channels, customers and the account hierarchy, and which distribution centers serve each customer.
+prefixes:
+  vibp: https://w3id.org/vera-ibp/
+default_prefix: vibp
+default_range: string
+imports:
+  - ../core
+
+classes:
+  Channel:
+    is_a: Node
+    description: A route to market, e.g. big-box retail, dealers, builder, e-commerce.
+    annotations: {domain: customer, graph_role: node, shared_dimension: "true"}
+
+  Customer:
+    is_a: Node
+    description: A customer account. Accounts nest to form the customer hierarchy (parent account to ship-to accounts).
+    annotations: {domain: customer, graph_role: node}
+    attributes:
+      customer_type: {}
+      is_key_account: {range: boolean}
+      service_level_target: {range: float, description: "Target fill rate, 0 to 1."}
+      payment_terms_days: {range: integer}
+
+  CustomerInChannel:
+    is_a: Edge
+    description: A customer buys through a channel.
+    annotations: {domain: customer, graph_role: edge, label: IN_CHANNEL}
+    slot_usage:
+      source_id: {range: Customer}
+      target_id: {range: Channel}
+
+  CustomerChildOf:
+    is_a: Edge
+    description: A customer account rolls up to a parent account.
+    annotations: {domain: customer, graph_role: edge, label: CHILD_OF}
+    slot_usage:
+      source_id: {range: Customer}
+      target_id: {range: Customer}
+
+  CustomerInRegion:
+    is_a: Edge
+    description: A customer is located in a region.
+    annotations: {domain: customer, graph_role: edge, label: LOCATED_IN}
+    slot_usage:
+      source_id: {range: Customer}
+      target_id: {range: Region}
+
+  ServedBy:
+    is_a: Edge
+    description: A customer is normally served from a distribution center.
+    annotations: {domain: customer, graph_role: edge, label: SERVED_BY}
+    slot_usage:
+      source_id: {range: Customer}
+      target_id: {range: Site}
+    attributes:
+      lead_time_days: {range: integer}

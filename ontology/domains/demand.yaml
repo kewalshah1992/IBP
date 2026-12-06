@@ -1,0 +1,119 @@
+id: https://w3id.org/vera-ibp/demand
+name: demand
+title: Demand domain
+description: Open sales orders and promotions as nodes; shipment history, sell-out, forecasts and prices as facts.
+prefixes:
+  vibp: https://w3id.org/vera-ibp/
+default_prefix: vibp
+default_range: string
+imports:
+  - ../core
+
+classes:
+  SalesOrder:
+    is_a: Node
+    description: An open customer order line. Closed history is kept in the DemandHistory fact.
+    annotations: {domain: demand, graph_role: node}
+    attributes:
+      order_date: {range: date}
+      requested_date: {range: date}
+      status: {}
+      quantity: {range: float}
+      unit_price: {range: float}
+
+  Promotion:
+    is_a: Node
+    description: A planned or past trade promotion, e.g. a Black Friday event with a retailer.
+    annotations: {domain: demand, graph_role: node}
+    attributes:
+      start_week: {range: FiscalPeriod}
+      end_week: {range: FiscalPeriod}
+      promo_type: {}
+      discount_pct: {range: float}
+      expected_lift_pct: {range: float}
+
+  OrderedBy:
+    is_a: Edge
+    description: An order was placed by a customer.
+    annotations: {domain: demand, graph_role: edge, label: ORDERED_BY}
+    slot_usage:
+      source_id: {range: SalesOrder}
+      target_id: {range: Customer}
+
+  OrderForItem:
+    is_a: Edge
+    description: An order is for an item.
+    annotations: {domain: demand, graph_role: edge, label: FOR_ITEM}
+    slot_usage:
+      source_id: {range: SalesOrder}
+      target_id: {range: Item}
+
+  OrderShipsFrom:
+    is_a: Edge
+    description: An order is planned to ship from a site.
+    annotations: {domain: demand, graph_role: edge, label: SHIPS_FROM}
+    slot_usage:
+      source_id: {range: SalesOrder}
+      target_id: {range: Site}
+
+  PromotesItem:
+    is_a: Edge
+    description: A promotion covers an item.
+    annotations: {domain: demand, graph_role: edge, label: PROMOTES}
+    slot_usage:
+      source_id: {range: Promotion}
+      target_id: {range: Item}
+
+  PromotionWith:
+    is_a: Edge
+    description: A promotion runs with a customer.
+    annotations: {domain: demand, graph_role: edge, label: RUNS_WITH}
+    slot_usage:
+      source_id: {range: Promotion}
+      target_id: {range: Customer}
+
+  DemandHistory:
+    is_a: Fact
+    description: Weekly shipped units and gross sales by item and customer.
+    annotations: {domain: demand, graph_role: fact, grain: "item_id, customer_id, fiscal_week"}
+    slots: [fiscal_week, currency_code]
+    attributes:
+      item_id: {range: Item, required: true}
+      customer_id: {range: Customer, required: true}
+      units_shipped: {range: float}
+      units_ordered: {range: float}
+      gross_sales: {range: float}
+
+  PosSellout:
+    is_a: Fact
+    description: Weekly retailer sell-out (point of sale) and store inventory, for demand sensing.
+    annotations: {domain: demand, graph_role: fact, grain: "item_id, customer_id, fiscal_week"}
+    slots: [fiscal_week]
+    attributes:
+      item_id: {range: Item, required: true}
+      customer_id: {range: Customer, required: true}
+      units_sold: {range: float}
+      store_inventory: {range: float}
+
+  ForecastValue:
+    is_a: Fact
+    description: Forecast units by item, customer and week for one demand plan version (statistical, sales input or consensus).
+    annotations: {domain: demand, graph_role: fact, grain: "plan_version_id, item_id, customer_id, fiscal_week"}
+    slots: [fiscal_week]
+    attributes:
+      plan_version_id: {range: PlanVersion, required: true}
+      item_id: {range: Item, required: true}
+      customer_id: {range: Customer, required: true}
+      forecast_type: {description: "statistical, sales_input or consensus."}
+      units: {range: float}
+
+  PriceListEntry:
+    is_a: Fact
+    description: List and net price by item, channel and fiscal month.
+    annotations: {domain: demand, graph_role: fact, grain: "item_id, channel_id, fiscal_month"}
+    slots: [fiscal_month, currency_code]
+    attributes:
+      item_id: {range: Item, required: true}
+      channel_id: {range: Channel, required: true}
+      list_price: {range: float}
+      net_price: {range: float}

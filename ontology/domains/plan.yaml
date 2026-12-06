@@ -1,0 +1,263 @@
+id: https://w3id.org/vera-ibp/plan
+name: plan
+title: Plan and decision domain
+description: >-
+  How each plan was made: planning cycles, scenarios (Iceberg branches), plan
+  versions (tagged snapshots when approved), assumptions, gaps, decisions and
+  their options, owners and approvers, strategic targets, and the runs
+  (queries, models, solvers) that produced every number.
+prefixes:
+  vibp: https://w3id.org/vera-ibp/
+default_prefix: vibp
+default_range: string
+imports:
+  - ../core
+
+classes:
+  PlanningCycle:
+    is_a: Node
+    description: One monthly IBP cycle. Records the data snapshot tag every plan in the cycle reads, so all plans see the same data.
+    annotations: {domain: plan, graph_role: node}
+    attributes:
+      cycle_month: {range: FiscalPeriod}
+      status: {}
+      data_snapshot_tag: {description: "Iceberg tag on the silver tables that this cycle reads."}
+
+  Scenario:
+    is_a: Node
+    description: A coherent set of assumptions to plan against. Each scenario is an Iceberg branch of the plan tables.
+    annotations: {domain: plan, graph_role: node}
+    attributes:
+      scenario_type: {range: ScenarioType}
+      status: {range: PlanStatus}
+      iceberg_branch: {}
+
+  PlanVersion:
+    is_a: Node
+    description: One demand, supply or financial plan for a scenario. An approved version is a tagged Iceberg snapshot.
+    annotations: {domain: plan, graph_role: node}
+    attributes:
+      plan_type: {range: PlanType, required: true}
+      version_no: {range: integer}
+      status: {range: PlanStatus}
+      iceberg_tag: {}
+      created_at: {range: datetime}
+
+  Assumption:
+    is_a: Node
+    description: A stated input to a scenario, such as "4% price increase from FY27-M04" or "Long Beach closed 2 weeks".
+    annotations: {domain: plan, graph_role: node}
+    slots: [valid_from, valid_to]
+    attributes:
+      assumption_type: {description: "price, cost, capacity, demand, fx, tariff, disruption."}
+      statement: {required: true}
+      value: {range: float}
+      unit: {}
+
+  Gap:
+    is_a: Node
+    description: A difference that needs a decision, e.g. demand above capacity or EBITDA below budget.
+    annotations: {domain: plan, graph_role: node}
+    attributes:
+      gap_type: {description: "revenue, ebitda, capacity, service, inventory."}
+      amount: {range: float}
+      unit: {}
+      period_id: {range: FiscalPeriod}
+
+  Decision:
+    is_a: Node
+    description: A choice made in the IBP cycle, with its rationale.
+    annotations: {domain: plan, graph_role: node}
+    attributes:
+      statement: {required: true}
+      status: {range: DecisionStatus}
+      decided_at: {range: datetime}
+      rationale: {}
+
+  DecisionOption:
+    is_a: Node
+    description: One option considered for a decision, chosen or rejected, with its impact.
+    annotations: {domain: plan, graph_role: node}
+    attributes:
+      description: {}
+      ebitda_impact_usd: {range: float}
+      service_impact_pct: {range: float}
+      chosen: {range: boolean}
+
+  Person:
+    is_a: Node
+    description: A person who owns plans or approves decisions, with their IBP role.
+    annotations: {domain: plan, graph_role: node}
+    attributes:
+      persona: {description: "Sub-persona from the product plan, e.g. Demand planner, FP&A manager."}
+      function: {}
+
+  StrategicTarget:
+    is_a: Node
+    description: A strategic or annual target, e.g. EBITDA margin 12% in FY27. Minimal in v1.
+    annotations: {domain: plan, graph_role: node}
+    attributes:
+      target_value: {range: float}
+      fiscal_year: {range: integer}
+
+  Run:
+    is_a: Node
+    description: A query, forecast model, solver or agent tool execution. Every number shown to a person traces to a run.
+    annotations: {domain: plan, graph_role: node}
+    attributes:
+      run_type: {description: "query, forecast_model, solver, financial_engine, agent_tool."}
+      tool_name: {}
+      started_at: {range: datetime}
+      parameters_json: {}
+      input_snapshot_tag: {}
+
+  ScenarioInCycle:
+    is_a: Edge
+    description: A scenario belongs to a planning cycle.
+    annotations: {domain: plan, graph_role: edge, label: IN_CYCLE}
+    slot_usage:
+      source_id: {range: Scenario}
+      target_id: {range: PlanningCycle}
+
+  ScenarioUses:
+    is_a: Edge
+    description: A scenario uses an assumption.
+    annotations: {domain: plan, graph_role: edge, label: USES}
+    slot_usage:
+      source_id: {range: Scenario}
+      target_id: {range: Assumption}
+
+  VersionOfScenario:
+    is_a: Edge
+    description: A plan version belongs to a scenario.
+    annotations: {domain: plan, graph_role: edge, label: VERSION_OF}
+    slot_usage:
+      source_id: {range: PlanVersion}
+      target_id: {range: Scenario}
+
+  DerivedFrom:
+    is_a: Edge
+    description: A plan version was built from another (e.g. the supply plan from the consensus demand plan).
+    annotations: {domain: plan, graph_role: edge, label: DERIVED_FROM}
+    slot_usage:
+      source_id: {range: PlanVersion}
+      target_id: {range: PlanVersion}
+
+  GapFoundIn:
+    is_a: Edge
+    description: A gap was found in a plan version.
+    annotations: {domain: plan, graph_role: edge, label: FOUND_IN}
+    slot_usage:
+      source_id: {range: Gap}
+      target_id: {range: PlanVersion}
+
+  GapScopedTo:
+    is_a: Edge
+    description: A gap concerns a product family, customer, site, resource or P&L line.
+    annotations: {domain: plan, graph_role: edge, label: SCOPED_TO}
+    slot_usage:
+      source_id: {range: Gap}
+      target_id:
+        range: Node
+        any_of:
+          - range: ProductFamily
+          - range: Customer
+          - range: Site
+          - range: Resource
+          - range: PnlLine
+
+  AssumptionAbout:
+    is_a: Edge
+    description: An assumption concerns a commodity, item, family, customer, site, supplier or region.
+    annotations: {domain: plan, graph_role: edge, label: ABOUT}
+    slot_usage:
+      source_id: {range: Assumption}
+      target_id:
+        range: Node
+        any_of:
+          - range: Commodity
+          - range: Item
+          - range: ProductFamily
+          - range: Customer
+          - range: Site
+          - range: Supplier
+          - range: Region
+
+  DecisionResolves:
+    is_a: Edge
+    description: A decision resolves a gap.
+    annotations: {domain: plan, graph_role: edge, label: RESOLVES}
+    slot_usage:
+      source_id: {range: Decision}
+      target_id: {range: Gap}
+
+  DecisionHasOption:
+    is_a: Edge
+    description: A decision considered an option.
+    annotations: {domain: plan, graph_role: edge, label: HAS_OPTION}
+    slot_usage:
+      source_id: {range: Decision}
+      target_id: {range: DecisionOption}
+
+  DecisionChanges:
+    is_a: Edge
+    description: A decision changed an assumption for the next plan.
+    annotations: {domain: plan, graph_role: edge, label: CHANGES}
+    slot_usage:
+      source_id: {range: Decision}
+      target_id: {range: Assumption}
+
+  DecisionAffects:
+    is_a: Edge
+    description: A decision affects an item, supplier, site, customer or purchase order.
+    annotations: {domain: plan, graph_role: edge, label: AFFECTS}
+    slot_usage:
+      source_id: {range: Decision}
+      target_id:
+        range: Node
+        any_of:
+          - range: Item
+          - range: Supplier
+          - range: Site
+          - range: Customer
+          - range: PurchaseOrder
+
+  ApprovedBy:
+    is_a: Edge
+    description: A decision was approved by a person.
+    annotations: {domain: plan, graph_role: edge, label: APPROVED_BY}
+    slot_usage:
+      source_id: {range: Decision}
+      target_id: {range: Person}
+
+  PlanOwnedBy:
+    is_a: Edge
+    description: A plan version is owned by a person.
+    annotations: {domain: plan, graph_role: edge, label: OWNED_BY}
+    slot_usage:
+      source_id: {range: PlanVersion}
+      target_id: {range: Person}
+
+  RunProduced:
+    is_a: Edge
+    description: A run produced a plan version.
+    annotations: {domain: plan, graph_role: edge, label: PRODUCED}
+    slot_usage:
+      source_id: {range: Run}
+      target_id: {range: PlanVersion}
+
+  RunInCycle:
+    is_a: Edge
+    description: A run read the data snapshot of a planning cycle.
+    annotations: {domain: plan, graph_role: edge, label: READ_SNAPSHOT_OF}
+    slot_usage:
+      source_id: {range: Run}
+      target_id: {range: PlanningCycle}
+
+  TargetMeasuredBy:
+    is_a: Edge
+    description: A strategic target is measured by a KPI.
+    annotations: {domain: plan, graph_role: edge, label: MEASURED_BY}
+    slot_usage:
+      source_id: {range: StrategicTarget}
+      target_id: {range: Kpi}

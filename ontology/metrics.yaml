@@ -1,0 +1,89 @@
+# Metrics registry for the semantic layer.
+# Each metric is defined once and used by dashboards, agents and finance alike.
+# Each entry becomes a Kpi node in the graph. The SQL that computes each metric
+# is added in Phase 7 (access layer); the definition text here is the contract.
+metrics:
+  - id: KPI-FCST-ACC
+    name: Forecast accuracy
+    definition: 1 minus weighted MAPE of the consensus forecast at item x customer x month, lagged one month, weighted by actual units.
+    formula: 1 - sum(abs(forecast - actual)) / sum(actual)
+    unit: ratio
+    direction: higher_is_better
+    grain: item, customer, fiscal_month
+  - id: KPI-FCST-BIAS
+    name: Forecast bias
+    definition: Sum of forecast minus actual over sum of actual for the same grain and lag as forecast accuracy. Positive means over-forecasting.
+    formula: (sum(forecast) - sum(actual)) / sum(actual)
+    unit: ratio
+    direction: closer_to_zero_is_better
+    grain: item, customer, fiscal_month
+  - id: KPI-FILL-RATE
+    name: Fill rate
+    definition: Units shipped on the first shipment over units ordered.
+    formula: sum(units_shipped) / sum(units_ordered)
+    unit: ratio
+    direction: higher_is_better
+    grain: item, customer, fiscal_week
+  - id: KPI-OTIF
+    name: On time in full
+    definition: Share of order lines delivered complete on or before the requested date.
+    formula: count(lines on time and in full) / count(lines)
+    unit: ratio
+    direction: higher_is_better
+    grain: customer, fiscal_week
+  - id: KPI-INV-DAYS
+    name: Inventory days of supply
+    definition: On-hand inventory divided by average daily forward demand over the next 13 weeks.
+    formula: on_hand / (sum(forecast next 13 weeks) / 91)
+    unit: days
+    direction: target_range
+    grain: item, site, fiscal_week
+  - id: KPI-REVENUE
+    name: Net revenue
+    definition: Net sales after promotions and price adjustments.
+    formula: sum(units * net_price)
+    unit: USD
+    direction: higher_is_better
+    grain: product_family, fiscal_month
+  - id: KPI-GM-PCT
+    name: Gross margin percent
+    definition: Net revenue minus cost of goods sold (material, labor, overhead, freight, tariffs), over net revenue.
+    formula: (revenue - cogs) / revenue
+    unit: ratio
+    direction: higher_is_better
+    grain: product_family, fiscal_month
+  - id: KPI-EBITDA
+    name: EBITDA
+    definition: Gross margin minus SG&A, before depreciation and amortization.
+    formula: gross_margin - sga
+    unit: USD
+    direction: higher_is_better
+    grain: product_family, fiscal_month
+  - id: KPI-EBITDA-PCT
+    name: EBITDA margin
+    definition: EBITDA over net revenue.
+    formula: ebitda / revenue
+    unit: ratio
+    direction: higher_is_better
+    grain: product_family, fiscal_month
+  - id: KPI-CCC
+    name: Cash conversion cycle
+    definition: Days inventory outstanding plus days sales outstanding minus days payables outstanding.
+    formula: dio + dso - dpo
+    unit: days
+    direction: lower_is_better
+    grain: fiscal_month
+  - id: KPI-CAP-UTIL
+    name: Capacity utilization
+    definition: Planned resource hours over available resource hours.
+    formula: sum(resource_hours_used) / sum(available_hours)
+    unit: ratio
+    direction: target_range
+    grain: resource, fiscal_week
+  - id: KPI-PREMIUM-FREIGHT
+    name: Premium freight spend
+    definition: Spend on expedited and air freight above the standard lane cost.
+    formula: sum(actual_freight - standard_freight) where mode = air or expedited
+    unit: USD
+    direction: lower_is_better
+    grain: fiscal_month

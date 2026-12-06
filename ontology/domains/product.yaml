@@ -1,0 +1,105 @@
+id: https://w3id.org/vera-ibp/product
+name: product
+title: Product domain
+description: Items (finished goods, subassemblies, components, raw materials), the product hierarchy, bills of materials, commodities and lifecycle links.
+prefixes:
+  vibp: https://w3id.org/vera-ibp/
+  gs1: https://gs1.org/voc/
+default_prefix: vibp
+default_range: string
+imports:
+  - ../core
+
+classes:
+  ProductCategory:
+    is_a: Node
+    description: Top of the product hierarchy, e.g. Major Appliances.
+    annotations: {domain: product, graph_role: node, shared_dimension: "true"}
+
+  ProductFamily:
+    is_a: Node
+    description: A group of finished goods planned and reported together, e.g. Refrigeration.
+    annotations: {domain: product, graph_role: node, shared_dimension: "true"}
+
+  Item:
+    is_a: Node
+    description: >-
+      Anything that is made, bought, stored or sold. Finished goods carry a
+      GS1-style GTIN; components and raw materials are linked to their
+      parents through BOM edges.
+    close_mappings: [gs1:Product]
+    annotations: {domain: product, graph_role: node}
+    attributes:
+      item_type: {range: ItemType, required: true}
+      gtin: {description: "GS1-style GTIN-14 for finished goods (fictional)."}
+      brand: {}
+      uom_code: {range: UnitOfMeasure}
+      lifecycle_stage: {range: LifecycleStage}
+      launch_date: {range: date}
+      phase_out_date: {range: date}
+      unit_weight_kg: {range: float}
+
+  Commodity:
+    is_a: Node
+    description: A traded input such as cold-rolled steel, ABS resin or semiconductors; used for cost and tariff scenarios.
+    annotations: {domain: product, graph_role: node}
+    attributes:
+      commodity_group: {}
+      hs_code_prefix: {description: "Harmonized System code prefix used for tariffs."}
+
+  ItemInFamily:
+    is_a: Edge
+    description: A finished good belongs to a product family.
+    annotations: {domain: product, graph_role: edge, label: IN_FAMILY}
+    slot_usage:
+      source_id: {range: Item}
+      target_id: {range: ProductFamily}
+
+  FamilyInCategory:
+    is_a: Edge
+    description: A product family belongs to a category.
+    annotations: {domain: product, graph_role: edge, label: IN_CATEGORY}
+    slot_usage:
+      source_id: {range: ProductFamily}
+      target_id: {range: ProductCategory}
+
+  BomComponent:
+    is_a: Edge
+    description: The source item is a component of the target item (one BOM line).
+    annotations: {domain: product, graph_role: edge, label: COMPONENT_OF}
+    slot_usage:
+      source_id: {range: Item}
+      target_id: {range: Item}
+    slots: [valid_from, valid_to]
+    attributes:
+      qty_per: {range: float, required: true, description: "Quantity of the component per one parent unit."}
+
+  MadeOf:
+    is_a: Edge
+    description: An item contains a commodity; used to pass commodity cost and tariff changes into item cost.
+    annotations: {domain: product, graph_role: edge, label: MADE_OF}
+    slot_usage:
+      source_id: {range: Item}
+      target_id: {range: Commodity}
+    attributes:
+      kg_per_unit: {range: float}
+
+  Cannibalizes:
+    is_a: Edge
+    description: Demand for the source item takes demand from the target item after launch.
+    annotations: {domain: product, graph_role: edge, label: CANNIBALIZES}
+    slot_usage:
+      source_id: {range: Item}
+      target_id: {range: Item}
+    slots: [valid_from]
+    attributes:
+      transfer_rate: {range: float, description: "Share of the target's demand expected to move to the source."}
+
+  Replaces:
+    is_a: Edge
+    description: The source item is the successor of the target item, which is being phased out.
+    annotations: {domain: product, graph_role: edge, label: REPLACES}
+    slot_usage:
+      source_id: {range: Item}
+      target_id: {range: Item}
+    slots: [valid_from]

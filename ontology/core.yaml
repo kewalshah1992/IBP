@@ -1,0 +1,170 @@
+id: https://w3id.org/vera-ibp/core
+name: core
+title: Vera IBP ontology - core building blocks
+description: >-
+  Base classes, shared slots and enumerations used by every domain of the
+  Vera IBP canonical model. Every concrete class is one of four kinds,
+  given by its graph_role annotation:
+  node (a business entity, one row per entity in a gold table, a vertex in the graph),
+  edge (a typed, directed relationship between two nodes, with properties),
+  fact (time-series quantities or amounts at a planning grain; stays in tables),
+  dimension (shared reference data used by every domain).
+license: Proprietary - Evalueserve internal prototype
+version: 0.1.0
+prefixes:
+  linkml: https://w3id.org/linkml/
+  vibp: https://w3id.org/vera-ibp/
+  gs1: https://gs1.org/voc/
+  isa95: https://w3id.org/vera-ibp/ext/isa95/
+  schema: http://schema.org/
+default_prefix: vibp
+default_range: string
+imports:
+  - linkml:types
+
+classes:
+  Node:
+    abstract: true
+    description: >-
+      A business entity that the graph links to other entities. Stored as a
+      gold table keyed by a master ID produced by entity resolution.
+    slots: [id, name]
+
+  Edge:
+    abstract: true
+    description: >-
+      A typed, directed relationship between two nodes. Stored as a gold table
+      with source and target master IDs plus the relationship's properties.
+      The label annotation gives the relationship name used in graph queries.
+    slots: [source_id, target_id]
+
+  Fact:
+    abstract: true
+    description: >-
+      Time-series quantities or amounts at a planning grain (for example units
+      by item, customer and fiscal week). Facts stay in tables: the graph points
+      to them by key and never copies their values. The grain annotation lists
+      the key columns.
+
+  Dimension:
+    abstract: true
+    description: >-
+      Shared reference data that every domain uses, such as units of measure
+      and currencies, that is not itself linked in the graph.
+
+slots:
+  id:
+    identifier: true
+    range: string
+    description: Master ID assigned by entity resolution, e.g. ITM-000123.
+  name:
+    range: string
+    description: Human-readable name.
+  source_id:
+    range: Node
+    required: true
+    description: Master ID of the node the edge starts from.
+  target_id:
+    range: Node
+    required: true
+    description: Master ID of the node the edge points to.
+  valid_from:
+    range: date
+    description: First date on which the record applies.
+  valid_to:
+    range: date
+    description: Last date on which the record applies; empty means open-ended.
+  currency_code:
+    range: Currency
+    description: ISO 4217 currency code.
+  uom_code:
+    range: UnitOfMeasure
+    description: Unit of measure code.
+  fiscal_week:
+    range: FiscalPeriod
+    description: Fiscal week period ID, e.g. FY27-W05.
+  fiscal_month:
+    range: FiscalPeriod
+    description: Fiscal month period ID, e.g. FY27-M02.
+  country_code:
+    range: string
+    pattern: "^[A-Z]{2}$"
+    description: ISO 3166-1 alpha-2 country code.
+
+enums:
+  ItemType:
+    permissible_values:
+      finished_good: {description: "A sellable appliance with a GTIN."}
+      subassembly: {description: "A built component that goes into a finished good."}
+      component: {description: "A purchased part."}
+      raw_material: {description: "Bulk material such as steel coil or resin."}
+  LifecycleStage:
+    permissible_values:
+      pre_launch: {}
+      launch: {}
+      growth: {}
+      mature: {}
+      phase_out: {}
+      discontinued: {}
+  SiteType:
+    permissible_values:
+      plant: {}
+      distribution_center: {}
+      port: {}
+      contract_manufacturer: {}
+  TransportMode:
+    permissible_values:
+      ocean: {}
+      truck: {}
+      rail: {}
+      air: {}
+  PlanType:
+    permissible_values:
+      demand: {}
+      supply: {}
+      financial: {}
+  ScenarioType:
+    permissible_values:
+      baseline: {}
+      consensus: {}
+      what_if: {}
+      plan_of_record: {}
+  PlanStatus:
+    permissible_values:
+      draft: {}
+      in_review: {}
+      approved: {}
+      superseded: {}
+  DecisionStatus:
+    permissible_values:
+      proposed: {}
+      approved: {}
+      rejected: {}
+      executed: {}
+  ActionStatus:
+    permissible_values:
+      proposed: {}
+      approved: {}
+      rejected: {}
+      executed: {}
+      auto_executed: {}
+  AutonomyLevel:
+    description: "Level 0 informs, 1 recommends, 2 acts after approval, 3 acts within policy limits and reports."
+    permissible_values:
+      L0: {description: "Informs only."}
+      L1: {description: "Recommends."}
+      L2: {description: "Acts after approval."}
+      L3: {description: "Acts within policy limits and reports."}
+  PeriodGrain:
+    permissible_values:
+      week: {}
+      month: {}
+      quarter: {}
+      year: {}
+  SourceSystem:
+    description: The mock source systems the demo company's data comes from.
+    permissible_values:
+      erp: {description: "SAP-like ERP (materials, plants, suppliers, orders, costs)."}
+      crm: {description: "Salesforce-like CRM (customers, accounts, opportunities)."}
+      planning_sheet: {description: "Spreadsheet-based demand and financial planning."}
+      external: {description: "External feeds such as port status and tariff notices."}
