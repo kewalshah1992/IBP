@@ -21,7 +21,7 @@ The design follows the *Agentic IBP — Product Plan (Draft v0.1)*:
 | Phase | Scope | Status |
 |---|---|---|
 | 0 | Environment check, competency questions | Done |
-| 1 | Ontology v0 (LinkML), metrics registry, docs, tests | **Done, in review** |
+| 1 | Ontology v0 (LinkML), metrics registry, docs, tests | Done |
 | 2 | Mock data generator with planted stories | Next |
 | 3 | Iceberg lakehouse (bronze/silver/gold, snapshots, branches) | |
 | 4 | Entity resolution and shared dimensions | |
@@ -30,7 +30,7 @@ The design follows the *Agentic IBP — Product Plan (Draft v0.1)*:
 | 7 | Access layer: `find_entity`, `traverse`, `get_metrics`, `explain_change` | |
 | 8 | Docs, including porting notes for BigQuery Graph and Spanner Graph | |
 
-See [`docs/plan.md`](docs/plan.md) for the full plan and design decisions.
+See [`docs/plan.md`](docs/plan.md) for the plan and design decisions, and [`docs/playbook.md`](docs/playbook.md) for the step-by-step guide to doing this for a real client.
 
 ## Quick start
 
