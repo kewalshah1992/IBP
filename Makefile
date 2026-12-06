@@ -1,11 +1,15 @@
-.PHONY: setup docs test lint lint-ontology
+.PHONY: setup data docs test lint lint-ontology
 
 # Create a virtual environment and install the project with dev tools.
 setup:
 	test -d .venv || uv venv .venv
 	uv pip install --python .venv -e ".[dev]"
 
-# Regenerate docs/ontology.md from the ontology.
+# Generate the Halvern mock dataset into data/ (source systems, truth and answer key).
+data:
+	.venv/bin/python -m vera_ekg.mockgen
+
+# Regenerate docs/ontology.md and docs/sources.md from the specs.
 docs:
 	.venv/bin/python -m vera_ekg.gen_docs
 

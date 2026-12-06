@@ -1,0 +1,145 @@
+# Source catalog for Halvern Home Appliances (fictional).
+#
+# Hand-authored. For a real client this is built with the data owners in PR 2:
+# which systems exist, what each table holds, which system is the master for
+# each entity, how master IDs are minted, and the quirks found while profiling.
+# The silver layer and entity resolution (PRs 3 and 4) are built from it.
+
+systems:
+  erp:
+    name: SAP-like ERP
+    format: parquet
+    description: Materials, plants, vendors, customers, BOMs, routings, orders, stock, costs, prices and the general ledger. Uses SAP-style field names, zero-padded keys and calendar dates.
+    tables:
+      mara: {description: "Material master (general data)", key: [MATNR], feeds: [Item]}
+      t023: {description: "Material groups with family and category", key: [MATKL], feeds: [ProductFamily, ProductCategory]}
+      t001w: {description: "Plants, distribution centers and the contract manufacturer", key: [WERKS], feeds: [Site]}
+      marc: {description: "Material data by site, including safety stock and reorder point", key: [MATNR, WERKS], feeds: [InventoryPolicy]}
+      lfa1: {description: "Vendor master", key: [LIFNR], feeds: [Supplier]}
+      purchasing_info_record: {description: "Vendor prices, lead times, order units and quota shares by material", key: [INFNR], feeds: [Supplies]}
+      stpo: {description: "Bill of materials lines", key: [STLNR, POSNR], feeds: [BomComponent]}
+      crhd: {description: "Work centers (production lines)", key: [ARBPL], feeds: [Resource, ResourceAtSite]}
+      routing: {description: "Which work center makes each material, at what rate", key: [MATNR, ARBPL], feeds: [ProducedOn]}
+      kapa_weekly: {description: "Available hours by work center and week start date", key: [ARBPL, WEEK_START], feeds: [CapacityWeekly]}
+      kna1: {description: "Customer master with a cross-reference to the CRM", key: [KUNNR], feeds: [Customer]}
+      sales_order_open: {description: "Open sales order lines", key: [VBELN, POSNR], feeds: [SalesOrder, OrderedBy, OrderForItem, OrderShipsFrom]}
+      sales_history: {description: "Weekly ordered and billed quantities by customer and material", key: [KUNNR, MATNR, WEEK_ENDING], feeds: [DemandHistory]}
+      po_open: {description: "Open purchase order lines", key: [EBELN, EBELP], feeds: [PurchaseOrder, PoToSupplier, PoForItem, PoDeliversTo]}
+      stock_weekly: {description: "Weekly stock snapshots by material and site", key: [MATNR, WERKS, SNAPSHOT_DATE], feeds: [InventorySnapshot]}
+      standard_cost: {description: "Standard cost by material, site and fiscal year", key: [MATNR, WERKS, GJAHR], feeds: [StandardCost]}
+      price_list: {description: "List and net prices by material, distribution channel and validity dates", key: [MATNR, VTWEG, DATAB], feeds: [PriceListEntry]}
+      gl_actuals: {description: "General ledger balances by year, period, account and profit center", key: [GJAHR, POPER, RACCT, PRCTR], feeds: [ActualPnl]}
+      tms_lanes: {description: "Transport lanes and rates from the transport management system", key: [FROM_LOC, TO_LOC, MODE], feeds: [Lane]}
+      inbound_shipments: {description: "Advance shipping notices for inbound ocean freight", key: [SHIPMENT_NO], feeds: [Shipment, ShipmentViaPort]}
+      shipment_items: {description: "Purchase order lines on each inbound shipment", key: [SHIPMENT_NO, EBELN, EBELP], feeds: [ShipmentCarries]}
+      tcurr: {description: "Monthly exchange rates", key: [FCURR, TCURR, GDATU], feeds: [FxRate, Currency]}
+      fiscal_calendar: {description: "The 4-4-5 fiscal calendar", key: [FISCAL_YEAR, WEEK], feeds: [FiscalPeriod, PeriodRollsUp]}
+      contracts: {description: "Supply agreements (outline agreements)", key: [EBELN], feeds: [Contract, ContractWith]}
+
+  crm:
+    name: Salesforce-like CRM
+    format: parquet
+    description: Customer accounts and their hierarchy, sales channels, the product catalog and trade promotions. 18-character record IDs.
+    tables:
+      account: {description: "Accounts with parent account, channel and an ERP customer number", key: [Id], feeds: [Customer, CustomerChildOf, CustomerInChannel, CustomerInRegion, Channel]}
+      product2: {description: "Product catalog keyed by model code", key: [Id], feeds: [Item]}
+      promotion__c: {description: "Trade promotions by account", key: [Id], feeds: [Promotion, PromotionWith]}
+      promotion_product__c: {description: "Products in each promotion", key: [Id], feeds: [PromotesItem]}
+
+  planning_sheet:
+    name: Planning spreadsheets
+    format: csv
+    description: Exports from the spreadsheets that sales, FP&A, procurement and cost engineering keep. Human-typed names, US date strings, wide layouts.
+    tables:
+      sales_forecast_input: {description: "Current cycle sales inputs by account, model and week", key: [Account, Model, Week Starting], feeds: [ForecastValue]}
+      consensus_history: {description: "Legacy monthly cycles before the Vera app went live, with sales inputs and consensus by account, model and week", key: [Cycle, Account, Model, Week Starting], feeds: [ForecastValue, PlanVersion]}
+      fpa_gl_mapping: {description: "GL accounts mapped to management P&L lines", key: [GL Account], feeds: [PnlLine, PnlRollsUp]}
+      budget_fy27: {description: "FY27 budget by P&L line and family, one column per fiscal period", key: [Line, Family], feeds: [BudgetValue]}
+      supplier_lead_times: {description: "Quoted lead times from the supplier portal", key: [Supplier, Part Number], feeds: [Supplies]}
+      sub_tier_suppliers: {description: "Tier-2 suppliers disclosed by tier-1 suppliers", key: [Tier 1 Supplier, Tier 2 Supplier, Part Number], feeds: [Feeds, Supplier]}
+      material_commodity_content: {description: "Commodity content of parts from cost engineering", key: [Part Number, Commodity Code], feeds: [MadeOf]}
+
+  external:
+    name: External feeds
+    format: parquet
+    description: Third-party and reference data.
+    tables:
+      ports: {description: "Port reference data", key: [LOCODE], feeds: [Site]}
+      port_events: {description: "Port status events such as closures", key: [event_id], feeds: [Assumption]}
+      tariff_notices: {description: "Published tariff notices", key: [Notice ID], feeds: [Tariff, TariffOnCommodity, TariffFromOrigin]}
+      business_registry: {description: "Company registry with legal names, tax IDs and corporate parents", key: [Registry ID], feeds: [Supplier, SupplierOwnedBy]}
+      commodity_prices: {description: "Monthly commodity prices", key: [Commodity Code, Month Start], feeds: [Commodity]}
+      commodities: {description: "Commodity reference list", key: [Commodity Code], feeds: [Commodity]}
+      geo_reference: {description: "Countries, states and regions with their parents", key: [Geo Code], feeds: [Region, RegionWithin]}
+
+  vera_app:
+    name: Vera IBP app
+    format: parquet
+    description: >-
+      The Vera IBP app itself, live from the FY26-M11 cycle. It runs on the
+      knowledge graph, so its tables already use master IDs and ontology
+      column names: planning cycles, scenarios, plan versions and their
+      values, runs, assumptions, gaps, decisions, people, agents, policies,
+      actions, KPIs and the value ledger. Earlier cycles were migrated from
+      the planning spreadsheets.
+    ontology_native: true
+    tables:
+      [planning_cycle, scenario, plan_version, run, assumption, gap, decision, decision_option, person, strategic_target,
+       agent, policy, agent_action, kpi, value_ledger_entry, scenario_in_cycle, scenario_uses, version_of_scenario,
+       derived_from, gap_found_in, gap_scoped_to, assumption_about, decision_resolves, decision_has_option,
+       decision_changes, decision_affects, approved_by, plan_owned_by, run_produced, run_in_cycle, target_measured_by,
+       action_by, action_under_policy, action_proposed, action_used_run, action_on_behalf_of, agent_governed_by,
+       ledger_credits, ledger_moved, supply_plan_value, financial_plan_value, forecast_value]
+
+# Which system is the master for each node type, and how its master ID is minted.
+# Entity resolution must produce exactly these IDs.
+system_of_record:
+  Item: {system: erp, table: mara, key: MATNR, master_id: "ITM-{MATNR as integer}"}
+  ProductFamily: {system: erp, table: t023, key: ZZ_FAMILY, master_id: "PF-REF | PF-LAU | PF-COOK"}
+  ProductCategory: {system: erp, table: t023, key: ZZ_CATEGORY, master_id: "PC-MAJOR"}
+  Commodity: {system: external, table: commodities, key: Commodity Code, master_id: "{Commodity Code}"}
+  Region: {system: external, table: geo_reference, key: Geo Code, master_id: "REG-{Geo Code}"}
+  Site: {system: erp, table: t001w, key: WERKS, master_id: "SITE-{WERKS}; ports SITE-{LOCODE} from external.ports"}
+  Resource: {system: erp, table: crhd, key: ARBPL, master_id: "RES-{ARBPL}"}
+  Channel: {system: erp, table: kna1, key: VTWEG, master_id: "CH-{VTWEG}"}
+  Customer: {system: erp, table: kna1, key: KUNNR, master_id: "CUS-{KUNNR as integer}; hierarchy and channel names from crm.account"}
+  Supplier: {system: erp, table: lfa1, key: LIFNR, master_id: "SUP-{LIFNR as integer} of the oldest record when duplicates merge; tier-2 and parents SUP-X{Registry ID}"}
+  Contract: {system: erp, table: contracts, key: EBELN, master_id: "CON-{EBELN}"}
+  SalesOrder: {system: erp, table: sales_order_open, key: [VBELN, POSNR], master_id: "SO-{VBELN}-{POSNR}"}
+  Promotion: {system: crm, table: promotion__c, key: Id, master_id: "PROMO-{yy}{event}-{account key}, assigned by the trade promotion team"}
+  PurchaseOrder: {system: erp, table: po_open, key: [EBELN, EBELP], master_id: "PO-{EBELN}-{EBELP}"}
+  Shipment: {system: erp, table: inbound_shipments, key: SHIPMENT_NO, master_id: "SHP-{supplier LIFNR}-{fiscal week of ETA}"}
+  FiscalPeriod: {system: erp, table: fiscal_calendar, key: [FISCAL_YEAR, WEEK], master_id: "FY27-W05 | FY27-M02 | FY27-Q1 | FY27"}
+  PnlLine: {system: planning_sheet, table: fpa_gl_mapping, key: Management Line, master_id: "PNL-* (fixed list)"}
+  Tariff: {system: external, table: tariff_notices, key: Notice ID, master_id: "TAR-{effective year}-{sequence}"}
+  Kpi: {system: vera_app, table: kpi, key: id, master_id: "KPI-* from ontology/metrics.yaml"}
+  PlanningCycle: {system: vera_app, table: planning_cycle, key: id, master_id: native}
+  Scenario: {system: vera_app, table: scenario, key: id, master_id: native}
+  PlanVersion: {system: vera_app, table: plan_version, key: id, master_id: "native; legacy cycles PV-{cycle}-POR-{SI|DEM}"}
+  Assumption: {system: vera_app, table: assumption, key: id, master_id: native}
+  Gap: {system: vera_app, table: gap, key: id, master_id: native}
+  Decision: {system: vera_app, table: decision, key: id, master_id: native}
+  DecisionOption: {system: vera_app, table: decision_option, key: id, master_id: native}
+  Person: {system: vera_app, table: person, key: id, master_id: native}
+  StrategicTarget: {system: vera_app, table: strategic_target, key: id, master_id: native}
+  Run: {system: vera_app, table: run, key: id, master_id: native}
+  Agent: {system: vera_app, table: agent, key: id, master_id: native}
+  Policy: {system: vera_app, table: policy, key: id, master_id: native}
+  AgentAction: {system: vera_app, table: agent_action, key: id, master_id: native}
+  ValueLedgerEntry: {system: vera_app, table: value_ledger_entry, key: id, master_id: native}
+
+# Quirks planted in the data (for a client: found while profiling). Each one is handled in a later PR.
+quirks:
+  - {id: Q01, system: erp, table: lfa1, description: "Four suppliers have a second vendor record under a name variant (e.g. LUMEN CONTROLS LIMITED). Three share a tax ID with the original; one does not.", handled_in: PR 4}
+  - {id: Q02, system: erp, table: po_open, description: "About 40% of Lumen purchase orders and part of the main control board quota sit on the duplicate vendor, so the board looks dual-sourced until vendors are merged.", handled_in: PR 4}
+  - {id: Q03, system: erp, table: kna1, description: "A quarter of dealers and builders have no CRM ID in ZZ_SFDC_ID; dealer names are upper case.", handled_in: PR 4}
+  - {id: Q04, system: crm, table: account, description: "Three accounts were entered twice under name variants, with no ERP number; some accounts lack an ERP number; BillingCountry mixes 'United States', 'USA' and 'US'.", handled_in: PR 4}
+  - {id: Q05, system: planning_sheet, table: sales_forecast_input, description: "Accounts are typed by hand ('Homestead Depot (Southeast)', 'BRIGHTLINE HOME STORES EA'); weeks are US date strings.", handled_in: PR 4}
+  - {id: Q06, system: planning_sheet, table: supplier_lead_times, description: "Supplier names vary from the ERP; five quoted lead times disagree with the ERP info records.", handled_in: PR 4}
+  - {id: Q07, system: erp, table: purchasing_info_record, description: "Fastener kits from Allied are ordered in boxes of 10 (BOX), priced per box; everything else is in each (EA).", handled_in: PR 3}
+  - {id: Q08, system: erp, table: gl_actuals, description: "Revenue is credit-negative; amounts are by GL account and profit center (PC-REF, PC-LAU, PC-COOK), not by management P&L line.", handled_in: PR 3}
+  - {id: Q09, system: planning_sheet, table: budget_fy27, description: "Wide layout: one column per fiscal period (FY27 P01..P12); line and family are names, not IDs.", handled_in: PR 3}
+  - {id: Q10, system: erp, table: "sales_history, stock_weekly, kapa_weekly, price_list", description: "Calendar dates (week ending, snapshot date, week start, validity ranges) instead of fiscal periods.", handled_in: PR 3}
+  - {id: Q11, system: erp, table: mara, description: "MATNR is zero-padded to 18 characters; component descriptions are upper case; model codes live in BISMT.", handled_in: PR 3}
+  - {id: Q12, system: planning_sheet, table: sub_tier_suppliers, description: "Tier-1 supplier names are retyped; tier-2 suppliers are not in the ERP and are matched to the business registry by name and country.", handled_in: PR 4}
+  - {id: Q13, system: external, table: business_registry, description: "The only source of corporate parents: the three tier-2 suppliers owned by one group are visible only here.", handled_in: PR 4}
