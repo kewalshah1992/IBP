@@ -19,8 +19,8 @@ classes:
     description: One monthly IBP cycle. Records the data snapshot tag every plan in the cycle reads, so all plans see the same data.
     annotations: {domain: plan, graph_role: node}
     attributes:
-      cycle_month: {range: FiscalPeriod}
-      status: {}
+      cycle_month: {range: FiscalPeriod, description: "Fiscal month the cycle plans in."}
+      status: {description: "Cycle status: in_progress for the current cycle, closed for past ones."}
       data_snapshot_tag: {description: "Iceberg tag on the silver tables that this cycle reads."}
 
   Scenario:
@@ -28,20 +28,20 @@ classes:
     description: A coherent set of assumptions to plan against. Each scenario is an Iceberg branch of the plan tables.
     annotations: {domain: plan, graph_role: node}
     attributes:
-      scenario_type: {range: ScenarioType}
-      status: {range: PlanStatus}
-      iceberg_branch: {}
+      scenario_type: {range: ScenarioType, description: "One of: baseline, consensus, what_if, plan_of_record."}
+      status: {range: PlanStatus, description: "One of: draft, in_review, approved, superseded."}
+      iceberg_branch: {description: "Iceberg branch holding the scenario's plan rows."}
 
   PlanVersion:
     is_a: Node
     description: One demand, supply or financial plan for a scenario. An approved version is a tagged Iceberg snapshot.
     annotations: {domain: plan, graph_role: node}
     attributes:
-      plan_type: {range: PlanType, required: true}
-      version_no: {range: integer}
-      status: {range: PlanStatus}
-      iceberg_tag: {}
-      created_at: {range: datetime}
+      plan_type: {range: PlanType, required: true, description: "One of: demand, supply, financial."}
+      version_no: {range: integer, description: "Version number within the scenario, starting at 1."}
+      status: {range: PlanStatus, description: "One of: draft, in_review, approved, superseded."}
+      iceberg_tag: {description: "Iceberg tag of the approved snapshot; empty until the version is approved."}
+      created_at: {range: datetime, description: "When the version was created."}
 
   Assumption:
     is_a: Node
@@ -50,9 +50,9 @@ classes:
     slots: [valid_from, valid_to]
     attributes:
       assumption_type: {description: "price, cost, capacity, demand, fx, tariff, disruption."}
-      statement: {required: true}
-      value: {range: float}
-      unit: {}
+      statement: {required: true, description: "The assumption in plain words."}
+      value: {range: float, description: "The assumption's number, in its unit (e.g. 8 for an 8% cost increase)."}
+      unit: {description: "Unit of the value, e.g. pct or weeks."}
 
   Gap:
     is_a: Node
@@ -60,29 +60,29 @@ classes:
     annotations: {domain: plan, graph_role: node}
     attributes:
       gap_type: {description: "revenue, ebitda, capacity, service, inventory."}
-      amount: {range: float}
-      unit: {}
-      period_id: {range: FiscalPeriod}
+      amount: {range: float, description: "Size of the gap, in its unit."}
+      unit: {description: "Unit of the amount, e.g. USD or hours."}
+      period_id: {range: FiscalPeriod, description: "Period the gap falls in."}
 
   Decision:
     is_a: Node
     description: A choice made in the IBP cycle, with its rationale.
     annotations: {domain: plan, graph_role: node}
     attributes:
-      statement: {required: true}
-      status: {range: DecisionStatus}
-      decided_at: {range: datetime}
-      rationale: {}
+      statement: {required: true, description: "What was decided, in plain words."}
+      status: {range: DecisionStatus, description: "One of: proposed, approved, rejected, executed."}
+      decided_at: {range: datetime, description: "When the decision was made."}
+      rationale: {description: "Why the decision was made."}
 
   DecisionOption:
     is_a: Node
     description: One option considered for a decision, chosen or rejected, with its impact.
     annotations: {domain: plan, graph_role: node}
     attributes:
-      description: {}
-      ebitda_impact_usd: {range: float}
-      service_impact_pct: {range: float}
-      chosen: {range: boolean}
+      description: {description: "What the option would do."}
+      ebitda_impact_usd: {range: float, description: "Estimated EBITDA impact of the option in USD; negative is a cost."}
+      service_impact_pct: {range: float, description: "Estimated change in service level, in percentage points."}
+      chosen: {range: boolean, description: "True for the option that was chosen."}
 
   Person:
     is_a: Node
@@ -90,15 +90,15 @@ classes:
     annotations: {domain: plan, graph_role: node}
     attributes:
       persona: {description: "Sub-persona from the product plan, e.g. Demand planner, FP&A manager."}
-      function: {}
+      function: {description: "Business function, e.g. Supply chain or Finance."}
 
   StrategicTarget:
     is_a: Node
     description: A strategic or annual target, e.g. EBITDA margin 12% in FY27. Minimal in v1.
     annotations: {domain: plan, graph_role: node}
     attributes:
-      target_value: {range: float}
-      fiscal_year: {range: integer}
+      target_value: {range: float, description: "Target value of the measured KPI, in the KPI's unit."}
+      fiscal_year: {range: integer, description: "Fiscal year the target applies to."}
 
   Run:
     is_a: Node
@@ -106,10 +106,10 @@ classes:
     annotations: {domain: plan, graph_role: node}
     attributes:
       run_type: {description: "query, forecast_model, solver, financial_engine, agent_tool."}
-      tool_name: {}
-      started_at: {range: datetime}
-      parameters_json: {}
-      input_snapshot_tag: {}
+      tool_name: {description: "Engine or tool that ran, e.g. vera-volume-to-value or vera-supply-solver."}
+      started_at: {range: datetime, description: "When the run started."}
+      parameters_json: {description: "Run parameters as JSON."}
+      input_snapshot_tag: {description: "Iceberg tag of the data snapshot the run read."}
 
   ScenarioInCycle:
     is_a: Edge

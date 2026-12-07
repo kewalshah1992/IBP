@@ -154,3 +154,8 @@ Each phase lands on the `feat/ekg-v1` branch for review.
     rules (a manager's own accounts) belong in the warehouse's row-level
     security once entities carry ownership. The persona comes from the
     caller's identity, never from tool arguments.
+19. **Documentation generated where it can be, tested where it can't.** The
+    data dictionary, ontology reference, source catalog, lineage and graph docs
+    are generated; the playbook, runbook and porting notes are written by
+    people. Tests fail when a generated document is stale, a document names a
+    file that doesn't exist, or an ontology column has no description.

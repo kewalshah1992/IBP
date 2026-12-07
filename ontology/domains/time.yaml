@@ -15,10 +15,10 @@ classes:
     description: A fiscal week, month, quarter or year. Weeks roll up to months (4-4-5), months to quarters, quarters to years.
     annotations: {domain: time, graph_role: node, shared_dimension: "true"}
     attributes:
-      grain: {range: PeriodGrain, required: true}
-      start_date: {range: date, required: true}
-      end_date: {range: date, required: true}
-      fiscal_year: {range: integer}
+      grain: {range: PeriodGrain, required: true, description: "One of: week, month, quarter, year."}
+      start_date: {range: date, required: true, description: "First day of the period."}
+      end_date: {range: date, required: true, description: "Last day of the period."}
+      fiscal_year: {range: integer, description: "Fiscal year the period belongs to."}
 
   PeriodRollsUp:
     is_a: Edge
@@ -33,23 +33,23 @@ classes:
     description: A unit of measure such as EA, KG or HR.
     annotations: {domain: time, graph_role: dimension, shared_dimension: "true"}
     attributes:
-      code: {identifier: true}
-      description: {}
+      code: {identifier: true, description: "Unit code, e.g. EA, BOX, KG."}
+      description: {description: "What the unit means."}
 
   UomConversion:
     is_a: Dimension
     description: Conversion factor between two units, optionally item-specific.
     annotations: {domain: time, graph_role: dimension, shared_dimension: "true"}
     attributes:
-      from_uom: {range: UnitOfMeasure, required: true}
-      to_uom: {range: UnitOfMeasure, required: true}
-      item_id: {range: Item}
-      factor: {range: float, required: true}
+      from_uom: {range: UnitOfMeasure, required: true, description: "Alternative unit, e.g. BOX."}
+      to_uom: {range: UnitOfMeasure, required: true, description: "Base unit, e.g. EA."}
+      item_id: {range: Item, description: "Item the conversion applies to."}
+      factor: {range: float, required: true, description: "Base units in one alternative unit (e.g. 10 EA in one BOX)."}
 
   Currency:
     is_a: Dimension
     description: An ISO 4217 currency.
     annotations: {domain: time, graph_role: dimension, shared_dimension: "true"}
     attributes:
-      code: {identifier: true}
-      description: {}
+      code: {identifier: true, description: "ISO 4217 currency code."}
+      description: {description: "Currency name."}

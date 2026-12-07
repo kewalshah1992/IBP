@@ -1,9 +1,14 @@
 """Build the lakehouse from data/raw and compare gold with the truth.
 
     python -m vera_ekg.lakehouse        # bronze -> silver -> gold in warehouse/, then data/reports/gold_vs_truth.md
+
+Exits with status 1 when gold differs from the truth without a known reason or a gold reference does not resolve,
+so `make build` stops there. Pending steward reviews are reported but do not stop the build.
 """
 
 from __future__ import annotations
+
+import sys
 
 import duckdb
 
@@ -13,7 +18,7 @@ from .compare import compare, write_master_data_report, write_report
 from .conformance import check
 
 
-def main() -> None:
+def main() -> int:
     cat = get_catalog(fresh=True)
     summary = build_all(cat)
     results = compare(cat)
@@ -40,7 +45,12 @@ def main() -> None:
     unexpected = [k for k, v in results.items() if v["status"] != "match" and not v["pending_reason"]]
     if unexpected:
         print("UNEXPECTED differences:", ", ".join(unexpected))
+    pending = int((queue.decision == "pending").sum())
+    unresolved = int(mdm["mdm__supplier_xref"].master_id.isna().sum() + mdm["mdm__customer_xref"].master_id.isna().sum())
+    if pending or unresolved:
+        print(f"for the data steward: {pending} matches to review, {unresolved} unresolved records (see {md_path})")
+    return 1 if unexpected or orphans else 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

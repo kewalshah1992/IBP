@@ -15,22 +15,22 @@ classes:
     description: An open customer order line. Closed history is kept in the DemandHistory fact.
     annotations: {domain: demand, graph_role: node}
     attributes:
-      order_date: {range: date}
-      requested_date: {range: date}
-      status: {}
-      quantity: {range: float}
-      unit_price: {range: float}
+      order_date: {range: date, description: "Date the order was placed."}
+      requested_date: {range: date, description: "Date the customer asked to receive the goods."}
+      status: {description: "Order status; the extract holds open orders only."}
+      quantity: {range: float, description: "Units ordered."}
+      unit_price: {range: float, description: "Net price per unit on the order, in USD."}
 
   Promotion:
     is_a: Node
     description: A planned or past trade promotion, e.g. a Black Friday event with a retailer.
     annotations: {domain: demand, graph_role: node}
     attributes:
-      start_week: {range: FiscalPeriod}
-      end_week: {range: FiscalPeriod}
-      promo_type: {}
-      discount_pct: {range: float}
-      expected_lift_pct: {range: float}
+      start_week: {range: FiscalPeriod, description: "First week of the promotion."}
+      end_week: {range: FiscalPeriod, description: "Last week of the promotion."}
+      promo_type: {description: "Kind of promotion, e.g. holiday_event."}
+      discount_pct: {range: float, description: "Price discount during the promotion, in percent."}
+      expected_lift_pct: {range: float, description: "Expected sales lift over baseline, in percent."}
 
   OrderedBy:
     is_a: Edge
@@ -78,11 +78,11 @@ classes:
     annotations: {domain: demand, graph_role: fact, grain: "item_id, customer_id, fiscal_week"}
     slots: [fiscal_week, currency_code]
     attributes:
-      item_id: {range: Item, required: true}
-      customer_id: {range: Customer, required: true}
-      units_shipped: {range: float}
-      units_ordered: {range: float}
-      gross_sales: {range: float}
+      item_id: {range: Item, required: true, description: "Item the row is for."}
+      customer_id: {range: Customer, required: true, description: "Customer the row is for."}
+      units_shipped: {range: float, description: "Units shipped in the week."}
+      units_ordered: {range: float, description: "Units ordered for the week (true demand, including what could not be shipped)."}
+      gross_sales: {range: float, description: "Gross sales value of the shipped units."}
 
   PosSellout:
     is_a: Fact
@@ -90,10 +90,10 @@ classes:
     annotations: {domain: demand, graph_role: fact, grain: "item_id, customer_id, fiscal_week"}
     slots: [fiscal_week]
     attributes:
-      item_id: {range: Item, required: true}
-      customer_id: {range: Customer, required: true}
-      units_sold: {range: float}
-      store_inventory: {range: float}
+      item_id: {range: Item, required: true, description: "Item the row is for."}
+      customer_id: {range: Customer, required: true, description: "Customer the row is for."}
+      units_sold: {range: float, description: "Units the retailer sold to consumers in the week."}
+      store_inventory: {range: float, description: "Units on hand in the retailer's stores at the end of the week."}
 
   ForecastValue:
     is_a: Fact
@@ -101,11 +101,11 @@ classes:
     annotations: {domain: demand, graph_role: fact, grain: "plan_version_id, item_id, customer_id, fiscal_week"}
     slots: [fiscal_week]
     attributes:
-      plan_version_id: {range: PlanVersion, required: true}
-      item_id: {range: Item, required: true}
-      customer_id: {range: Customer, required: true}
+      plan_version_id: {range: PlanVersion, required: true, description: "Plan version the values belong to."}
+      item_id: {range: Item, required: true, description: "Item the row is for."}
+      customer_id: {range: Customer, required: true, description: "Customer the row is for."}
       forecast_type: {description: "statistical, sales_input or consensus."}
-      units: {range: float}
+      units: {range: float, description: "Forecast units."}
 
   PriceListEntry:
     is_a: Fact
@@ -113,7 +113,7 @@ classes:
     annotations: {domain: demand, graph_role: fact, grain: "item_id, channel_id, fiscal_month"}
     slots: [fiscal_month, currency_code]
     attributes:
-      item_id: {range: Item, required: true}
-      channel_id: {range: Channel, required: true}
-      list_price: {range: float}
-      net_price: {range: float}
+      item_id: {range: Item, required: true, description: "Item the row is for."}
+      channel_id: {range: Channel, required: true, description: "Sales channel the price applies to."}
+      list_price: {range: float, description: "List price per unit."}
+      net_price: {range: float, description: "Price per unit after standard channel discounts."}

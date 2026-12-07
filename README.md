@@ -16,62 +16,95 @@ The design follows the *Agentic IBP — Product Plan (Draft v0.1)*:
 - **Grounded numbers.** Every plan version links to the run that produced it
   and the data snapshot it read.
 
-## Status
+## Where it stands
+
+All eight phases of the prototype are done. On the mock data:
+
+- **15 of 15** competency questions are answered from the graph and match the answer key.
+- **108 of 108** gold tables match the generator's truth.
+- **518** data quality checks run with no errors.
+- **9 of 12** KPIs can be computed; the other three record which data no source holds yet.
 
 | Phase | Scope | Status |
 |---|---|---|
-| 0 | Environment check, competency questions | Done |
-| 1 | Ontology v0 (LinkML), metrics registry, docs, tests | Done |
+| 1 | Competency questions, metrics registry, ontology (LinkML), generated docs | Done |
 | 2 | Mock data generator with planted stories, source catalog, answer key | Done |
 | 3 | Iceberg lakehouse (bronze/silver/gold, cycle tags, scenario branches, plan tags) | Done |
-| 4 | Entity resolution and shared dimensions | Done |
+| 4 | Entity resolution, crosswalks, steward review, conformance | Done |
 | 5 | Graph layer: views and property graph DDL for DuckDB, DuckPGQ, BigQuery Graph and Spanner Graph | Done |
 | 6 | Validation: competency questions answered from the graph, data quality checks | Done |
-| 7 | Access layer: `find_entity`, `traverse`, `get_metrics`, `explain_change`, personas, tool definitions | **Done, in review** |
-| 8 | Docs, including porting notes for BigQuery Graph and Spanner Graph | Next |
+| 7 | Access layer: find, traverse, metrics, explanations, personas, tool definitions | Done |
+| 8 | Data dictionary, runbook, porting notes | **Done, in review** |
 
-See [`docs/plan.md`](docs/plan.md) for the plan and design decisions, and [`docs/playbook.md`](docs/playbook.md) for the step-by-step guide to doing this for a real client.
+## Documentation
+
+| Document | For | Kind |
+|---|---|---|
+| [`docs/playbook.md`](docs/playbook.md) | Doing this for a real client, PR by PR | Hand-written |
+| [`docs/runbook.md`](docs/runbook.md) | Running the graph each planning cycle, and what to do when a step fails | Hand-written |
+| [`docs/porting.md`](docs/porting.md) | Moving to BigQuery, BigQuery Graph and Spanner Graph | Hand-written |
+| [`docs/plan.md`](docs/plan.md) | The plan and the design decisions behind it | Hand-written |
+| [`docs/ontology.md`](docs/ontology.md) | The model: domains, node and edge types, facts, metrics, competency questions | Generated |
+| [`docs/data_dictionary.md`](docs/data_dictionary.md) | Every gold table: key, columns, types, sources, graph element | Generated |
+| [`docs/sources.md`](docs/sources.md) | Source systems, tables, system of record, known quirks | Generated |
+| [`docs/mappings.md`](docs/mappings.md) | Which source tables each gold table is built from | Generated |
+| [`docs/graph.md`](docs/graph.md) | Graph elements, labels and example queries | Generated |
+
+Generated documents are rewritten by `make docs`; a test fails if any is out of date.
 
 ## Quick start
 
 Requires Python 3.11+ and [uv](https://docs.astral.sh/uv/).
 
 ```bash
-make setup   # create .venv and install
-make data       # generate the Halvern mock dataset into data/ (about 6 seconds)
-make lakehouse  # build bronze, silver and gold Iceberg tables in warehouse/ and compare gold with the truth
-make test       # run the test suite (about 45 seconds)
-make docs       # regenerate docs/ontology.md, docs/sources.md and docs/mappings.md
+make setup      # create .venv and install
+make build      # data, lakehouse, graph and validation, stopping at the first failure (about a minute)
+make tour       # a short tour of the access layer
+make test       # the test suite (about 70 seconds)
+```
+
+Or step by step:
+
+```bash
+make data       # generate the Halvern mock dataset into data/
+make lakehouse  # bronze, silver, entity resolution and gold in warehouse/; reports in data/reports/
+make graph      # regenerate the graph DDL and docs/graph.md, run the example graph questions
+make validate   # answer the competency questions and run the quality checks
+make docs       # regenerate every generated document
+make lint lint-ontology
 ```
 
 ## Repository layout
 
 ```
-ontology/                 The canonical model (single source of truth)
-  ibp.yaml                Main schema; imports core and the ten domains
-  core.yaml               Base classes (Node, Edge, Fact, Dimension), shared slots, enums
-  domains/*.yaml          One file per canonical domain
-  metrics.yaml            Metrics registry (each metric becomes a Kpi node)
-spec/
-  competency_questions.yaml  What the EKG must answer, tied to R1 features and planted stories
-  sources.yaml            Source systems, tables, system of record, master ID rules, known quirks
-src/vera_ekg/
-  ontology.py             Loads the ontology into a typed model used by every generator
-  gen_docs.py             Generates docs/ontology.md, docs/sources.md and docs/mappings.md
-  mockgen/                Mock data generator for Halvern Home Appliances (python -m vera_ekg.mockgen)
-  lakehouse/              Builds bronze, silver and gold Iceberg tables and compares gold with the truth
+ontology/                    The canonical model (single source of truth), hand-authored
+  ibp.yaml, core.yaml        Main schema and base classes (Node, Edge, Fact, Dimension), shared slots, enums
+  domains/*.yaml             One file per canonical domain
+  metrics.yaml               KPI definitions and the SQL that computes each (numerator and denominator)
+spec/                        Hand-authored specification
+  competency_questions.yaml  What the EKG must answer
+  sources.yaml               Source systems, tables, system of record, master ID rules, known quirks
+  steward_decisions.yaml     The data steward's decisions on queued matches
+  quality_rules.yaml         Business rules checked on gold
+  access_policy.yaml         Which domains each persona can see
 transforms/
-  silver/<system>/*.sql   One SQL file per source table: clean names, types, fiscal periods, units, signs
-  gold/*.sql              One SQL file per ontology class; _macros.sql holds the master ID rules
-docs/
-  ontology.md             Generated ontology reference
-  sources.md              Generated source-system reference
-  mappings.md             Generated source-to-target lineage for every gold table
-  plan.md                 Execution plan and design decisions
-  playbook.md             Step-by-step guide for doing this with a real client
-tests/                    Ontology, generator, data-quirk and planted-story tests
-data/                     Generated, not committed: raw/ (source systems), truth/ (answer key), reports/
-warehouse/                Generated, not committed: the Iceberg catalog (SQLite) and table files
+  silver/<system>/*.sql      One SQL file per source table
+  gold/*.sql                 One SQL file per ontology class; _macros.sql holds master ID rules and crosswalk joins
+semantic/macros.sql          Shared definitions: BOM explosion, P&L subtotals, cycle and scenario lookups
+validation/competency/       One SQL file per competency question
+graph/                       Generated property graph DDL (DuckDB, DuckPGQ, BigQuery, Spanner)
+src/vera_ekg/
+  ontology.py                Loads the ontology into a typed model used by every generator
+  gen_docs.py                Generates the reference docs and the data dictionary
+  mockgen/                   Mock data generator (prototype only)
+  lakehouse/                 Bronze, silver, gold; branches and tags; comparison; conformance
+  resolution/                Entity resolution: matching, survivorship, crosswalks
+  graph/                     Graph spec from the ontology, DDL renderers, example questions
+  validation/                Competency answers vs the answer key; generated and rule-based quality checks
+  access/                    find_entity, traverse, get_metrics, explain_change; personas; tool definitions
+docs/                        See the table above
+tests/                       One test file per layer
+data/, warehouse/            Generated, not committed
 ```
 
 ## The demo company
@@ -173,4 +206,12 @@ ekg.explain_change("KPI-GM-PCT", "PV-FY26M11-POR-FIN", "PV-FY26M12-CONS-FIN", wh
 ## Reading the ontology
 
 Start with [`docs/ontology.md`](docs/ontology.md): a domain map, then every node
-type, edge type, fact table and metric, plus the competency questions.
+type, edge type, fact table and metric, plus the competency questions. For column-level
+detail, see [`docs/data_dictionary.md`](docs/data_dictionary.md).
+
+## Moving to Google Cloud
+
+[`docs/porting.md`](docs/porting.md) maps each piece to Google Cloud. In short: gold as BigLake Iceberg
+tables in BigQuery, BigQuery Graph over gold (no copy), Spanner Graph as a loaded copy for low-latency
+lookups, entity resolution and the access layer on Cloud Run, the pipeline in Composer or Workflows with
+validation as the gate. The SQL needs translating from DuckDB to GoogleSQL; the notes list each construct.
