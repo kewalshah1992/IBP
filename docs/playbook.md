@@ -471,6 +471,11 @@ parts.
   that kind of change with the rule's owner.
 - **The questions depend on entity resolution.** Putting the duplicate Lumen
   vendor back changes the answer to CQ01; the test suite proves it.
+- **An answer that depends on row order is a bug.** CQ12 first picked "a
+  supplier of the item" with `LIMIT 1`. The item has two suppliers, so the
+  answer was right on Linux and wrong on one Windows machine. The query now
+  identifies the supplier by what makes it the answer (it orders in boxes).
+  Every `LIMIT 1` needs an `ORDER BY` or a condition that leaves one row.
 
 **Exit:** every competency question matches the agreed answer; no error-level
 quality check fails; each persona has accepted their answers.
