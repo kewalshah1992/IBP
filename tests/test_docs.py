@@ -16,8 +16,7 @@ GENERATED = {
     gen_docs.MAPPINGS_DOC: gen_docs.render_mappings,
     gen_docs.DICTIONARY_DOC: gen_docs.render_data_dictionary,
 }
-HAND_WRITTEN = [REPO_ROOT / "README.md"] + [
-    REPO_ROOT / "docs" / f for f in ("playbook.md", "playbook-simple.md", "demo.md", "runbook.md", "porting.md", "plan.md")]
+HAND_WRITTEN = [REPO_ROOT / "README.md"] + [REPO_ROOT / "docs" / f for f in ("playbook.md", "playbook-simple.md", "runbook.md", "porting.md", "plan.md")]
 
 
 @pytest.mark.parametrize("path", list(GENERATED), ids=lambda p: p.name)
