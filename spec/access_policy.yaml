@@ -1,27 +1,39 @@
-# Which parts of the knowledge graph each persona can see, by ontology domain.
-# Applies to entities (find, get, traverse: a traversal never passes through a hidden node) and to metrics
-# (each metric has a domain in ontology/metrics.yaml). Agents act on behalf of a persona and get the same view.
+# Who uses the knowledge graph, and which parts of it each role can see, by ontology domain.
+# Applies to entities (find, get, traverse: a traversal never passes through a hidden node), to metrics (each
+# metric has a domain in ontology/metrics.yaml) and to insights (a competency question is shown only to roles
+# that can see every domain it uses). Agents act on behalf of a role and get the same view.
+#
+# Each role should see the questions it owns (`roles` in spec/competency_questions.yaml); a test checks that.
+# `person` is the mock company's person in that role, used by the app's sign-in.
+#
 # A real deployment also filters rows (for example a sales manager sees only their own accounts); that needs
 # an ownership attribute on the entity and belongs in the warehouse's row-level security, not here.
 personas:
   executive:
     description: COO, CFO, CEO and PE operating partners
+    person: PER-001
     domains: all
   fpa:
     description: FP&A managers and plant controllers
+    person: PER-003
     domains: all
   demand_planner:
-    description: Demand planners and the IBP process owner's demand review
-    domains: [product, customer, time, demand, network, plan]
+    description: Demand planners and the demand review
+    person: PER-004
+    domains: [product, customer, time, demand, network, supply, plan, agent]
   supply_planner:
-    description: Supply and master planners
-    domains: [product, network, supplier, time, demand, supply, plan]
+    description: Supply and master planners, and product portfolio managers
+    person: PER-005
+    domains: [product, network, supplier, customer, time, demand, supply, plan, agent]
   sourcing:
     description: Strategic sourcing and category buyers
-    domains: [product, network, supplier, time, supply]
+    person: PER-006
+    domains: [product, network, supplier, time, supply, finance]
   sales:
     description: Account managers and the chief commercial officer
-    domains: [product, customer, time, demand]
+    person: PER-007
+    domains: [product, customer, time, demand, supply, agent]
   data_steward:
     description: Master data stewards
+    person: PER-008
     domains: [product, network, customer, supplier, time]

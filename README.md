@@ -40,6 +40,7 @@ All eight phases of the prototype are done. On the mock data:
 
 | Document | For | Kind |
 |---|---|---|
+| [`docs/app.md`](docs/app.md) | The Vera IBP app: signing in by role, the screens, a walkthrough | Hand-written |
 | [`docs/playbook-simple.md`](docs/playbook-simple.md) | The playbook in plain language, for non-engineers | Hand-written |
 | [`docs/playbook.md`](docs/playbook.md) | Doing this for a real client, PR by PR | Hand-written |
 | [`docs/runbook.md`](docs/runbook.md) | Running the graph each planning cycle, and what to do when a step fails | Hand-written |
@@ -61,6 +62,7 @@ Requires Python 3.11+ and [uv](https://docs.astral.sh/uv/).
 make setup      # create .venv and install
 make build      # data, lakehouse, graph and validation, stopping at the first failure (about a minute)
 make tour       # a short tour of the access layer
+make app        # the Vera IBP web app at http://127.0.0.1:8000 (see docs/app.md)
 make test       # the test suite (about 70 seconds)
 ```
 
