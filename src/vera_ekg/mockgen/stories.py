@@ -42,7 +42,7 @@ def answer_key(ctx: Context) -> dict:
         for c in ex:
             if c in single:
                 dep[c].add(fg)
-    ranking = sorted(dep, key=lambda c: (-len(dep[c]), c))
+    ranking = sorted(dep, key=lambda c: (-len(dep[c]), iid[c]))  # ties by item ID, reproducible from gold
     top = ranking[0]
     fgs = {iid[f] for f in dep[top]}
     ak["CQ01"] = dict(top_component=iid[top], top_component_code=top, top_supplier=ctx.supplier_by_key["lumen"]["id"],

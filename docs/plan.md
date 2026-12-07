@@ -130,3 +130,14 @@ Each phase lands on the `feat/ekg-v1` branch for review.
     element) with joins and recursive CTEs. The DuckPGQ, BigQuery and Spanner
     DDL is generated and checked for consistency (unique keys, labels and
     property types) but has not been run against those engines here.
+14. **Competency questions as SQL over the graph.** Each question is one SQL
+    file returning one row whose columns are the answer key's fields, so a
+    question's answer and its test are the same artifact. Queries find plan
+    versions through the graph (current cycle, scenario type, the assumption a
+    what-if scenario uses) rather than by hard-coded IDs; only the inputs a
+    person would type (the port, the decision, the week window) are literals.
+15. **Quality checks mostly generated.** Keys, required attributes, fact
+    grains, enum values and references follow from the ontology, so they are
+    generated; only business rules are hand-written, each as a SQL query that
+    returns the offending rows. Each rule has a severity: errors gate the
+    build, warnings go to the data owner.

@@ -25,9 +25,9 @@ The design follows the *Agentic IBP — Product Plan (Draft v0.1)*:
 | 2 | Mock data generator with planted stories, source catalog, answer key | Done |
 | 3 | Iceberg lakehouse (bronze/silver/gold, cycle tags, scenario branches, plan tags) | Done |
 | 4 | Entity resolution and shared dimensions | Done |
-| 5 | Graph layer: views and property graph DDL for DuckDB, DuckPGQ, BigQuery Graph and Spanner Graph | **Done, in review** |
-| 6 | Validation: data quality and competency-question tests | Next |
-| 7 | Access layer: `find_entity`, `traverse`, `get_metrics`, `explain_change` | |
+| 5 | Graph layer: views and property graph DDL for DuckDB, DuckPGQ, BigQuery Graph and Spanner Graph | Done |
+| 6 | Validation: competency questions answered from the graph, data quality checks | **Done, in review** |
+| 7 | Access layer: `find_entity`, `traverse`, `get_metrics`, `explain_change` | Next |
 | 8 | Docs, including porting notes for BigQuery Graph and Spanner Graph | |
 
 See [`docs/plan.md`](docs/plan.md) for the plan and design decisions, and [`docs/playbook.md`](docs/playbook.md) for the step-by-step guide to doing this for a real client.
@@ -128,6 +128,22 @@ Over the mock data the graph has about 12,500 nodes and 38,000 edges. `docs/grap
 element and four example questions, each in GQL and in the plain SQL the prototype runs, such as
 "which finished goods depend on parts from suppliers owned by Meridian?". `vera_ekg.graph.connect()`
 returns a DuckDB connection with the graph views ready to query.
+
+## Validation
+
+`make validate` answers every competency question from the graph and checks gold:
+
+- **Competency questions.** One SQL file per question in `validation/competency/`, using the graph
+  views and shared macros (BOM explosion, P&L subtotals, current cycle and scenario lookups). Each
+  answer is compared field by field with the answer key. All 15 match.
+- **Data quality.** 518 checks. Most are generated from the ontology: unique keys, required
+  attributes, fact grains, enum values and references. The other 14 are business rules in
+  `spec/quality_rules.yaml`, such as quota shares adding up to 100% or every approved decision
+  having an approver. There are no errors, and one warning lists the 35 single-sourced parts for
+  sourcing to review.
+
+The report is in `data/reports/validation.md`. `make validate` exits with an error if any answer
+differs from the answer key or any error-level check fails, so it can gate a build.
 
 ## Reading the ontology
 
