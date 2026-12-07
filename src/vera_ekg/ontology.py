@@ -82,6 +82,7 @@ class ClassDef:
 @dataclass
 class Ontology:
     classes: dict[str, ClassDef] = field(default_factory=dict)
+    enums: dict[str, tuple[str, ...]] = field(default_factory=dict)  # enum name -> permissible values
 
     def by_role(self, role: str) -> list[ClassDef]:
         return [c for c in self.classes.values() if c.role == role]
@@ -120,7 +121,7 @@ def _ranges(slot) -> tuple[str, ...]:
 def load_ontology(path: str | Path = ONTOLOGY_PATH) -> Ontology:
     sv = SchemaView(str(path))
     all_classes = sv.all_classes()
-    onto = Ontology()
+    onto = Ontology(enums={n: tuple(e.permissible_values or ()) for n, e in sv.all_enums().items()})
     for name, cls in all_classes.items():
         if cls.abstract:
             continue

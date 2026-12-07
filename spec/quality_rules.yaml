@@ -1,0 +1,101 @@
+# Business rules for gold, agreed with the data owners. Checks that follow from the ontology itself (keys,
+# required attributes, fact grains, enum values, references) are generated and not listed here.
+# Each rule's SQL returns the offending rows; zero rows means the rule holds.
+# severity: error (the build should not be used for planning) or warning (report to the data owner).
+rules:
+  - id: DQ01
+    description: Quota shares for each purchased item add up to 100%.
+    severity: error
+    sql: SELECT target_id, sum(share_pct) AS total FROM gold.supplies GROUP BY 1 HAVING abs(sum(share_pct) - 1) > 0.001
+
+  - id: DQ02
+    description: Quota shares are between 0 and 100%.
+    severity: error
+    sql: SELECT * FROM gold.supplies WHERE share_pct <= 0 OR share_pct > 1
+
+  - id: DQ03
+    description: BOM quantities are positive.
+    severity: error
+    sql: SELECT * FROM gold.bom_component WHERE qty_per <= 0
+
+  - id: DQ04
+    description: Order quantities are positive and prices are not negative.
+    severity: error
+    sql: |
+      SELECT id, quantity, unit_price FROM gold.sales_order WHERE quantity <= 0 OR unit_price < 0
+      UNION ALL SELECT id, quantity, unit_price FROM gold.purchase_order WHERE quantity <= 0 OR unit_price < 0
+
+  - id: DQ05
+    description: Inventory, capacity and forecast quantities are not negative.
+    severity: error
+    sql: |
+      SELECT 'inventory' AS what, item_id AS id FROM gold.inventory_snapshot WHERE on_hand < 0 OR in_transit < 0
+      UNION ALL SELECT 'capacity', resource_id FROM gold.capacity_weekly WHERE available_hours < 0
+      UNION ALL SELECT 'forecast', item_id FROM gold.forecast_value WHERE units < 0
+
+  - id: DQ06
+    description: Validity ranges start before they end.
+    severity: error
+    sql: |
+      SELECT 'supplies' AS what, source_id || '>' || target_id AS id FROM gold.supplies WHERE valid_to < valid_from
+      UNION ALL SELECT 'bom', source_id || '>' || target_id FROM gold.bom_component WHERE valid_to < valid_from
+      UNION ALL SELECT 'contract', id FROM gold.contract WHERE valid_to < valid_from
+      UNION ALL SELECT 'assumption', id FROM gold.assumption WHERE valid_to < valid_from
+      UNION ALL SELECT 'fiscal_period', id FROM gold.fiscal_period WHERE end_date < start_date
+
+  - id: DQ07
+    description: Shipments depart before they arrive.
+    severity: error
+    sql: SELECT id, departure_date, eta FROM gold.shipment WHERE eta < departure_date
+
+  - id: DQ08
+    description: A product is phased out after it launches.
+    severity: error
+    sql: SELECT id, launch_date, phase_out_date FROM gold.item WHERE phase_out_date <= launch_date
+
+  - id: DQ09
+    description: Every approved decision has an approver; a decision that lists options has exactly one chosen.
+    severity: error
+    sql: |
+      SELECT d.id FROM gold.decision d
+      WHERE (d.status IN ('approved', 'executed') AND d.id NOT IN (SELECT source_id FROM gold.approved_by))
+         OR d.id IN (SELECT h.source_id FROM gold.decision_has_option h JOIN gold.decision_option o ON o.id = h.target_id
+                     GROUP BY 1 HAVING count(*) FILTER (WHERE o.chosen) <> 1)
+
+  - id: DQ10
+    description: Every plan version was produced by a run and belongs to a scenario.
+    severity: error
+    sql: |
+      SELECT v.id FROM gold.plan_version v
+      LEFT JOIN gold.run_produced r ON r.target_id = v.id
+      LEFT JOIN gold.version_of_scenario s ON s.source_id = v.id
+      WHERE r.source_id IS NULL OR s.target_id IS NULL
+
+  - id: DQ11
+    description: Every financial and supply plan version has plan values.
+    severity: error
+    sql: |
+      SELECT v.id FROM gold.plan_version v
+      WHERE (v.plan_type = 'financial' AND v.id NOT IN (SELECT plan_version_id FROM gold.financial_plan_value))
+         OR (v.plan_type = 'supply' AND v.id NOT IN (SELECT plan_version_id FROM gold.supply_plan_value))
+
+  - id: DQ12
+    description: Every finished good has a BOM, a product family and a primary production resource.
+    severity: error
+    sql: |
+      SELECT i.id FROM gold.item i WHERE i.item_type = 'finished_good' AND (
+        i.id NOT IN (SELECT target_id FROM gold.bom_component)
+        OR i.id NOT IN (SELECT source_id FROM gold.item_in_family)
+        OR i.id NOT IN (SELECT source_id FROM gold.produced_on WHERE is_primary))
+
+  - id: DQ13
+    description: Every purchased component has at least one supplier.
+    severity: error
+    sql: |
+      SELECT id FROM gold.item WHERE item_type IN ('component', 'raw_material')
+        AND id NOT IN (SELECT target_id FROM gold.supplies)
+
+  - id: DQ14
+    description: Single-sourced components (one supplier for the whole quota), reported for sourcing review.
+    severity: warning
+    sql: SELECT target_id FROM gold.supplies GROUP BY 1 HAVING count(*) = 1

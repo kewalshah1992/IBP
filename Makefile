@@ -1,4 +1,4 @@
-.PHONY: setup data lakehouse graph build docs test lint lint-ontology
+.PHONY: setup data lakehouse graph validate build docs test lint lint-ontology
 
 # Create a virtual environment and install the project with dev tools.
 setup:
@@ -17,8 +17,12 @@ lakehouse:
 graph:
 	.venv/bin/python -m vera_ekg.graph
 
-# Everything: data, the lakehouse, then the graph.
-build: data lakehouse graph
+# Answer every competency question from the graph, compare with the answer key, and run the quality checks.
+validate:
+	.venv/bin/python -m vera_ekg.validation
+
+# Everything: data, the lakehouse, the graph, then validation.
+build: data lakehouse graph validate
 
 # Regenerate docs/ontology.md, docs/sources.md, docs/mappings.md, and the graph files and docs/graph.md.
 docs:
