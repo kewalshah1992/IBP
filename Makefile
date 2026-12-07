@@ -1,4 +1,4 @@
-.PHONY: setup data docs test lint lint-ontology
+.PHONY: setup data lakehouse build docs test lint lint-ontology
 
 # Create a virtual environment and install the project with dev tools.
 setup:
@@ -9,7 +9,14 @@ setup:
 data:
 	.venv/bin/python -m vera_ekg.mockgen
 
-# Regenerate docs/ontology.md and docs/sources.md from the specs.
+# Build bronze, silver and gold Iceberg tables in warehouse/ and compare gold with the truth.
+lakehouse:
+	.venv/bin/python -m vera_ekg.lakehouse
+
+# Everything: data, then the lakehouse.
+build: data lakehouse
+
+# Regenerate docs/ontology.md, docs/sources.md and docs/mappings.md.
 docs:
 	.venv/bin/python -m vera_ekg.gen_docs
 

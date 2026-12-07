@@ -10,12 +10,19 @@ record, so entity resolution can reproduce them exactly (see spec/sources.yaml).
 
 from __future__ import annotations
 
+import hashlib
 from dataclasses import dataclass, field
 
 import numpy as np
 import pandas as pd
 
 SEED = 20261206
+
+
+def sfdc_id(prefix: str, n: int) -> str:
+    """Salesforce-style 18-character record ID (fictional)."""
+    h = hashlib.sha1(f"{prefix}{n}".encode()).hexdigest().upper()
+    return f"{prefix}{h[:12]}{n % 1000:03d}"[:18].ljust(18, "A")
 
 
 def item_id(matnr: int) -> str:

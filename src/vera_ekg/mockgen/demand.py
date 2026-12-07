@@ -19,7 +19,7 @@ from .calendar import (
     weeks_in_month,
     wid,
 )
-from .context import Context, channel_id
+from .context import Context, channel_id, sfdc_id
 
 # Promotion events: (code, name, weeks of year, lift for key accounts)
 EVENTS = [
@@ -102,7 +102,7 @@ def _promotions(ctx: Context, pairs: pd.DataFrame) -> np.ndarray:
                     items = list(rng.choice(pool, size=15 if code == "BF" else 9, replace=False))
                 start = [w for w in WEEKS if w.fiscal_year == fy and w.week == woys[0]][0]
                 end = [w for w in WEEKS if w.fiscal_year == fy and w.week == woys[-1]][0]
-                pid = f"PROMO-{fy % 100}{code}-{acct_key.upper()}"
+                pid = f"PROMO-{sfdc_id('a0P', len(promos) + 1)}"  # the CRM record is the system of record
                 disc = round(0.10 + 0.05 * (code == "BF") + float(rng.uniform(0, 0.04)), 3)
                 promos.append(dict(id=pid, name=f"{name} {fy} - {acct['name']}", start_week=start.id, end_week=end.id,
                                    promo_type="holiday_event", discount_pct=disc, expected_lift_pct=ev_lift))

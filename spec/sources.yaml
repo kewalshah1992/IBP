@@ -11,17 +11,19 @@ systems:
     format: parquet
     description: Materials, plants, vendors, customers, BOMs, routings, orders, stock, costs, prices and the general ledger. Uses SAP-style field names, zero-padded keys and calendar dates.
     tables:
-      mara: {description: "Material master (general data)", key: [MATNR], feeds: [Item]}
+      mara: {description: "Material master, with custom planning fields for lifecycle stage, launch and phase-out dates", key: [MATNR], feeds: [Item]}
+      t006a: {description: "Units of measure", key: [MSEHI], feeds: [UnitOfMeasure]}
+      marm: {description: "Alternative units of measure by material", key: [MATNR, MEINH], feeds: [UomConversion]}
       t023: {description: "Material groups with family and category", key: [MATKL], feeds: [ProductFamily, ProductCategory]}
       t001w: {description: "Plants, distribution centers and the contract manufacturer", key: [WERKS], feeds: [Site]}
       marc: {description: "Material data by site, including safety stock and reorder point", key: [MATNR, WERKS], feeds: [InventoryPolicy]}
-      lfa1: {description: "Vendor master", key: [LIFNR], feeds: [Supplier]}
+      lfa1: {description: "Vendor master, with payment terms (ZTERM) and a custom port-of-entry field", key: [LIFNR], feeds: [Supplier, SupplierInRegion, ShipsThrough]}
       purchasing_info_record: {description: "Vendor prices, lead times, order units and quota shares by material", key: [INFNR], feeds: [Supplies]}
       stpo: {description: "Bill of materials lines", key: [STLNR, POSNR], feeds: [BomComponent]}
       crhd: {description: "Work centers (production lines)", key: [ARBPL], feeds: [Resource, ResourceAtSite]}
       routing: {description: "Which work center makes each material, at what rate", key: [MATNR, ARBPL], feeds: [ProducedOn]}
       kapa_weekly: {description: "Available hours by work center and week start date", key: [ARBPL, WEEK_START], feeds: [CapacityWeekly]}
-      kna1: {description: "Customer master with a cross-reference to the CRM", key: [KUNNR], feeds: [Customer]}
+      kna1: {description: "Customer master with a CRM cross-reference, delivering DC and delivery lead time", key: [KUNNR], feeds: [Customer, CustomerInRegion, CustomerInChannel, ServedBy]}
       sales_order_open: {description: "Open sales order lines", key: [VBELN, POSNR], feeds: [SalesOrder, OrderedBy, OrderForItem, OrderShipsFrom]}
       sales_history: {description: "Weekly ordered and billed quantities by customer and material", key: [KUNNR, MATNR, WEEK_ENDING], feeds: [DemandHistory]}
       po_open: {description: "Open purchase order lines", key: [EBELN, EBELP], feeds: [PurchaseOrder, PoToSupplier, PoForItem, PoDeliversTo]}
@@ -53,10 +55,12 @@ systems:
     tables:
       sales_forecast_input: {description: "Current cycle sales inputs by account, model and week", key: [Account, Model, Week Starting], feeds: [ForecastValue]}
       consensus_history: {description: "Legacy monthly cycles before the Vera app went live, with sales inputs and consensus by account, model and week", key: [Cycle, Account, Model, Week Starting], feeds: [ForecastValue, PlanVersion]}
-      fpa_gl_mapping: {description: "GL accounts mapped to management P&L lines", key: [GL Account], feeds: [PnlLine, PnlRollsUp]}
+      fpa_gl_mapping: {description: "GL accounts mapped to management P&L lines", key: [GL Account], feeds: [ActualPnl]}
       budget_fy27: {description: "FY27 budget by P&L line and family, one column per fiscal period", key: [Line, Family], feeds: [BudgetValue]}
       supplier_lead_times: {description: "Quoted lead times from the supplier portal", key: [Supplier, Part Number], feeds: [Supplies]}
       sub_tier_suppliers: {description: "Tier-2 suppliers disclosed by tier-1 suppliers", key: [Tier 1 Supplier, Tier 2 Supplier, Part Number], feeds: [Feeds, Supplier]}
+      product_transitions: {description: "Product launches and the models they replace, with demand transfer rates", key: [Old Model, New Model], feeds: [Cannibalizes, Replaces]}
+      pnl_structure: {description: "Management P&L lines, their type, sign, subtotals and parent line", key: [Line Code], feeds: [PnlLine, PnlRollsUp]}
       material_commodity_content: {description: "Commodity content of parts from cost engineering", key: [Part Number, Commodity Code], feeds: [MadeOf]}
 
   external:
@@ -67,7 +71,8 @@ systems:
       ports: {description: "Port reference data", key: [LOCODE], feeds: [Site]}
       port_events: {description: "Port status events such as closures", key: [event_id], feeds: [Assumption]}
       tariff_notices: {description: "Published tariff notices", key: [Notice ID], feeds: [Tariff, TariffOnCommodity, TariffFromOrigin]}
-      business_registry: {description: "Company registry with legal names, tax IDs and corporate parents", key: [Registry ID], feeds: [Supplier, SupplierOwnedBy]}
+      business_registry: {description: "Company registry with legal names, tax IDs, risk scores and corporate parents", key: [Registry ID], feeds: [Supplier, SupplierOwnedBy]}
+      retail_pos: {description: "Weekly sell-out and store stock from retailers, by retailer location and GTIN", key: [Retailer, Location, GTIN, Week Ending], feeds: [PosSellout]}
       commodity_prices: {description: "Monthly commodity prices", key: [Commodity Code, Month Start], feeds: [Commodity]}
       commodities: {description: "Commodity reference list", key: [Commodity Code], feeds: [Commodity]}
       geo_reference: {description: "Countries, states and regions with their parents", key: [Geo Code], feeds: [Region, RegionWithin]}
@@ -106,11 +111,11 @@ system_of_record:
   Supplier: {system: erp, table: lfa1, key: LIFNR, master_id: "SUP-{LIFNR as integer} of the oldest record when duplicates merge; tier-2 and parents SUP-X{Registry ID}"}
   Contract: {system: erp, table: contracts, key: EBELN, master_id: "CON-{EBELN}"}
   SalesOrder: {system: erp, table: sales_order_open, key: [VBELN, POSNR], master_id: "SO-{VBELN}-{POSNR}"}
-  Promotion: {system: crm, table: promotion__c, key: Id, master_id: "PROMO-{yy}{event}-{account key}, assigned by the trade promotion team"}
+  Promotion: {system: crm, table: promotion__c, key: Id, master_id: "PROMO-{Id}"}
   PurchaseOrder: {system: erp, table: po_open, key: [EBELN, EBELP], master_id: "PO-{EBELN}-{EBELP}"}
   Shipment: {system: erp, table: inbound_shipments, key: SHIPMENT_NO, master_id: "SHP-{supplier LIFNR}-{fiscal week of ETA}"}
   FiscalPeriod: {system: erp, table: fiscal_calendar, key: [FISCAL_YEAR, WEEK], master_id: "FY27-W05 | FY27-M02 | FY27-Q1 | FY27"}
-  PnlLine: {system: planning_sheet, table: fpa_gl_mapping, key: Management Line, master_id: "PNL-* (fixed list)"}
+  PnlLine: {system: planning_sheet, table: pnl_structure, key: Line Code, master_id: "PNL-{Line Code}"}
   Tariff: {system: external, table: tariff_notices, key: Notice ID, master_id: "TAR-{effective year}-{sequence}"}
   Kpi: {system: vera_app, table: kpi, key: id, master_id: "KPI-* from ontology/metrics.yaml"}
   PlanningCycle: {system: vera_app, table: planning_cycle, key: id, master_id: native}
@@ -143,3 +148,4 @@ quirks:
   - {id: Q11, system: erp, table: mara, description: "MATNR is zero-padded to 18 characters; component descriptions are upper case; model codes live in BISMT.", handled_in: PR 3}
   - {id: Q12, system: planning_sheet, table: sub_tier_suppliers, description: "Tier-1 supplier names are retyped; tier-2 suppliers are not in the ERP and are matched to the business registry by name and country.", handled_in: PR 4}
   - {id: Q13, system: external, table: business_registry, description: "The only source of corporate parents: the three tier-2 suppliers owned by one group are visible only here.", handled_in: PR 4}
+  - {id: Q14, system: external, table: retail_pos, description: "Retailers report by their own location names and GTIN, not by Halvern account number or model code.", handled_in: PR 4}

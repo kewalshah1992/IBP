@@ -94,5 +94,13 @@ Each phase lands on the `feat/ekg-v1` branch for review.
 6. **Standards, lightly.** GS1-style GTINs for finished goods and an ISA-95
    style site and work-unit hierarchy, recorded as `close_mappings` in the
    ontology. Deeper alignment is an open question in the product plan.
-7. **Deterministic mock data.** A fixed seed, so every run produces the same
+7. **Gold before entity resolution.** PR 3 builds every gold table using only
+   exact keys: system-of-record IDs and the cross-reference fields systems
+   already hold (CRM ID in the ERP, tax ID in the registry). Anything that
+   needs name matching or merging waits for PR 4, and the gold-vs-truth report
+   lists exactly which tables that affects and why.
+8. **SQL as the mapping.** Each silver and gold table is one SQL file, so the
+   transformation is also the source-to-target documentation;
+   `docs/mappings.md` is generated from it.
+9. **Deterministic mock data.** A fixed seed, so every run produces the same
    data and the competency tests can assert exact answers.

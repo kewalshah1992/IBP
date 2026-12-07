@@ -264,6 +264,8 @@ def build_purchasing(ctx: Context, prod: dict[str, np.ndarray]) -> None:
                 for (c, p), r in req.items():
                     if c == s["code"]:
                         qty = float(np.ceil(r[due] * s["share_pct"]))
+                        if s["code"] == "FAST-KIT" and key == "allied":  # ordered in boxes of 10
+                            qty = float(np.ceil(qty / 10) * 10)
                         if qty > 0:
                             items.append((s, p, qty))
             if not items:

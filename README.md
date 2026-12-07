@@ -22,9 +22,9 @@ The design follows the *Agentic IBP — Product Plan (Draft v0.1)*:
 |---|---|---|
 | 0 | Environment check, competency questions | Done |
 | 1 | Ontology v0 (LinkML), metrics registry, docs, tests | Done |
-| 2 | Mock data generator with planted stories, source catalog, answer key | **Done, in review** |
-| 3 | Iceberg lakehouse (bronze/silver/gold, snapshots, branches) | Next |
-| 4 | Entity resolution and shared dimensions | |
+| 2 | Mock data generator with planted stories, source catalog, answer key | Done |
+| 3 | Iceberg lakehouse (bronze/silver/gold, cycle tags, scenario branches, plan tags) | **Done, in review** |
+| 4 | Entity resolution and shared dimensions | Next |
 | 5 | Graph layer (node/edge views, DuckPGQ property graph) | |
 | 6 | Validation: data quality and competency-question tests | |
 | 7 | Access layer: `find_entity`, `traverse`, `get_metrics`, `explain_change` | |
@@ -38,9 +38,10 @@ Requires Python 3.11+ and [uv](https://docs.astral.sh/uv/).
 
 ```bash
 make setup   # create .venv and install
-make data    # generate the Halvern mock dataset into data/ (about 10 seconds)
-make test    # run the test suite
-make docs    # regenerate docs/ontology.md and docs/sources.md from the specs
+make data       # generate the Halvern mock dataset into data/ (about 6 seconds)
+make lakehouse  # build bronze, silver and gold Iceberg tables in warehouse/ and compare gold with the truth
+make test       # run the test suite (about 45 seconds)
+make docs       # regenerate docs/ontology.md, docs/sources.md and docs/mappings.md
 ```
 
 ## Repository layout
@@ -56,15 +57,21 @@ spec/
   sources.yaml            Source systems, tables, system of record, master ID rules, known quirks
 src/vera_ekg/
   ontology.py             Loads the ontology into a typed model used by every generator
-  gen_docs.py             Generates docs/ontology.md and docs/sources.md
+  gen_docs.py             Generates docs/ontology.md, docs/sources.md and docs/mappings.md
   mockgen/                Mock data generator for Halvern Home Appliances (python -m vera_ekg.mockgen)
+  lakehouse/              Builds bronze, silver and gold Iceberg tables and compares gold with the truth
+transforms/
+  silver/<system>/*.sql   One SQL file per source table: clean names, types, fiscal periods, units, signs
+  gold/*.sql              One SQL file per ontology class; _macros.sql holds the master ID rules
 docs/
   ontology.md             Generated ontology reference
   sources.md              Generated source-system reference
+  mappings.md             Generated source-to-target lineage for every gold table
   plan.md                 Execution plan and design decisions
   playbook.md             Step-by-step guide for doing this with a real client
 tests/                    Ontology, generator, data-quirk and planted-story tests
-data/                     Generated, not committed: raw/ (source systems), truth/ (answer key)
+data/                     Generated, not committed: raw/ (source systems), truth/ (answer key), reports/
+warehouse/                Generated, not committed: the Iceberg catalog (SQLite) and table files
 ```
 
 ## The demo company
@@ -78,6 +85,22 @@ middle of the FY26-M12 planning cycle.
 Salesforce-like CRM, planning spreadsheets, external feeds and the Vera app), each with its own
 keys and quirks, plus the resolved **truth** and an **answer key** with the expected answer to every
 competency question. See [`docs/sources.md`](docs/sources.md).
+
+## The lakehouse
+
+`make lakehouse` lands every source table in **bronze** unchanged, cleans each one in **silver**
+(still keyed by its own system), and builds **gold**: one Iceberg table per ontology class, with a
+schema generated from the ontology and master IDs minted from each entity's system of record.
+
+- Silver is tagged with the planning cycle's data snapshot (`cycle-fy26m12`).
+- Each what-if scenario's plans are built on their own Iceberg branch (`scn-fy26m12-port`,
+  `scn-fy26m12-tariff`) and then published to main; approved plan versions are tagged
+  (`pv-fy26m11-por-fin`).
+- DuckDB reads the Iceberg data files in place; nothing is copied.
+
+`data/reports/gold_vs_truth.md` compares gold with the answer key: 95 of 108 tables match exactly.
+The other 13 need entity resolution (duplicate vendors, missing cross-references, typed names),
+which is the next PR.
 
 ## Reading the ontology
 
