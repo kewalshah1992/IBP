@@ -296,22 +296,22 @@ flowchart LR
 
 ## Metrics registry
 
-Defined once in `ontology/metrics.yaml`; each metric becomes a `Kpi` node.
+Defined once in `ontology/metrics.yaml`; each metric becomes a `Kpi` node, and its SQL is what `get_metrics` computes. A metric no source can compute yet says what data is missing.
 
-| ID | Metric | Definition | Unit | Grain |
-|---|---|---|---|---|
-| `KPI-FCST-ACC` | Forecast accuracy | 1 minus weighted MAPE of the consensus forecast at item x customer x month, lagged one month, weighted by actual units. | ratio | item, customer, fiscal_month |
-| `KPI-FCST-BIAS` | Forecast bias | Sum of forecast minus actual over sum of actual for the same grain and lag as forecast accuracy. Positive means over-forecasting. | ratio | item, customer, fiscal_month |
-| `KPI-FILL-RATE` | Fill rate | Units shipped on the first shipment over units ordered. | ratio | item, customer, fiscal_week |
-| `KPI-OTIF` | On time in full | Share of order lines delivered complete on or before the requested date. | ratio | customer, fiscal_week |
-| `KPI-INV-DAYS` | Inventory days of supply | On-hand inventory divided by average daily forward demand over the next 13 weeks. | days | item, site, fiscal_week |
-| `KPI-REVENUE` | Net revenue | Net sales after promotions and price adjustments. | USD | product_family, fiscal_month |
-| `KPI-GM-PCT` | Gross margin percent | Net revenue minus cost of goods sold (material, labor, overhead, freight, tariffs), over net revenue. | ratio | product_family, fiscal_month |
-| `KPI-EBITDA` | EBITDA | Gross margin minus SG&A, before depreciation and amortization. | USD | product_family, fiscal_month |
-| `KPI-EBITDA-PCT` | EBITDA margin | EBITDA over net revenue. | ratio | product_family, fiscal_month |
-| `KPI-CCC` | Cash conversion cycle | Days inventory outstanding plus days sales outstanding minus days payables outstanding. | days | fiscal_month |
-| `KPI-CAP-UTIL` | Capacity utilization | Planned resource hours over available resource hours. | ratio | resource, fiscal_week |
-| `KPI-PREMIUM-FREIGHT` | Premium freight spend | Spend on expedited and air freight above the standard lane cost. | USD | fiscal_month |
+| ID | Metric | Definition | Unit | Grain | Computed |
+|---|---|---|---|---|---|
+| `KPI-FCST-ACC` | Forecast accuracy | 1 minus weighted MAPE of the consensus forecast at item x customer x month, lagged one month, weighted by actual units. | ratio | item, customer, fiscal_month | yes |
+| `KPI-FCST-BIAS` | Forecast bias | Sum of forecast minus actual over sum of actual for the same grain and lag as forecast accuracy. Positive means over-forecasting. | ratio | item, customer, fiscal_month | yes |
+| `KPI-FILL-RATE` | Fill rate | Units shipped on the first shipment over units ordered. | ratio | item, customer, fiscal_week | yes |
+| `KPI-OTIF` | On time in full | Share of order lines delivered complete on or before the requested date. | ratio | customer, fiscal_week | no: Delivery records per order line (delivered quantity and date). The ERP extract has orders and weekly shipments but no proof of delivery. |
+| `KPI-INV-DAYS` | Inventory days of supply | On-hand inventory divided by average daily forward demand over the next 13 weeks. | days | item, site, fiscal_week | yes |
+| `KPI-REVENUE` | Net revenue | Net sales after promotions and price adjustments. | USD | product_family, fiscal_month | yes |
+| `KPI-GM-PCT` | Gross margin percent | Net revenue minus cost of goods sold (material, labor, overhead, freight, tariffs), over net revenue. | ratio | product_family, fiscal_month | yes |
+| `KPI-EBITDA` | EBITDA | Gross margin minus SG&A, before depreciation and amortization. | USD | product_family, fiscal_month | yes |
+| `KPI-EBITDA-PCT` | EBITDA margin | EBITDA over net revenue. | ratio | product_family, fiscal_month | yes |
+| `KPI-CCC` | Cash conversion cycle | Days inventory outstanding plus days sales outstanding minus days payables outstanding. | days | fiscal_month | no: Receivables and payables balances (or invoices with due and paid dates) by month. Payment terms are known, but not what was actually paid when. |
+| `KPI-CAP-UTIL` | Capacity utilization | Planned resource hours over available resource hours. | ratio | resource, fiscal_week | yes |
+| `KPI-PREMIUM-FREIGHT` | Premium freight spend | Spend on expedited and air freight above the standard lane cost. | USD | fiscal_month | no: Freight invoices by shipment with mode, so actual cost can be compared with the standard lane cost. Lanes and standard costs are known; invoices are not. |
 
 ## Competency questions
 

@@ -1,0 +1,27 @@
+# Which parts of the knowledge graph each persona can see, by ontology domain.
+# Applies to entities (find, get, traverse: a traversal never passes through a hidden node) and to metrics
+# (each metric has a domain in ontology/metrics.yaml). Agents act on behalf of a persona and get the same view.
+# A real deployment also filters rows (for example a sales manager sees only their own accounts); that needs
+# an ownership attribute on the entity and belongs in the warehouse's row-level security, not here.
+personas:
+  executive:
+    description: COO, CFO, CEO and PE operating partners
+    domains: all
+  fpa:
+    description: FP&A managers and plant controllers
+    domains: all
+  demand_planner:
+    description: Demand planners and the IBP process owner's demand review
+    domains: [product, customer, time, demand, network, plan]
+  supply_planner:
+    description: Supply and master planners
+    domains: [product, network, supplier, time, demand, supply, plan]
+  sourcing:
+    description: Strategic sourcing and category buyers
+    domains: [product, network, supplier, time, supply]
+  sales:
+    description: Account managers and the chief commercial officer
+    domains: [product, customer, time, demand]
+  data_steward:
+    description: Master data stewards
+    domains: [product, network, customer, supplier, time]

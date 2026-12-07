@@ -1,7 +1,17 @@
 # Metrics registry for the semantic layer.
 # Each metric is defined once and used by dashboards, agents and finance alike.
-# Each entry becomes a Kpi node in the graph. The SQL that computes each metric
-# is added in Phase 7 (access layer); the definition text here is the contract.
+# Each entry becomes a Kpi node in the graph. The definition text is the contract.
+#
+# How each metric is computed (used by get_metrics and explain_change in the access layer):
+#   sql         returns one row per finest grain, with the dimension columns plus `num` and `den`.
+#               The metric's value for any slice is sum(num) / sum(den), so ratios roll up correctly
+#               (an additive metric has den = 1). It may use the macros in semantic/macros.sql.
+#   value       how to combine num and den; defaults to sum(num) / sum(den). Additive metrics use sum(num).
+#   dimensions  the columns get_metrics can group or filter by. A metric with plan_version_id must be
+#               filtered or grouped by it: plan versions, the budget ('BUDGET') and actuals ('ACTUAL')
+#               are alternatives, never added together.
+#   domain      the ontology domain the metric belongs to, for persona access (spec/access_policy.yaml).
+#   missing     instead of sql, when no source system holds the data yet: what is needed.
 metrics:
   - id: KPI-FCST-ACC
     name: Forecast accuracy
@@ -10,6 +20,26 @@ metrics:
     unit: ratio
     direction: higher_is_better
     grain: item, customer, fiscal_month
+    domain: demand
+    dimensions: [plan_version_id, item_id, customer_id, product_family_id, fiscal_month]
+    value: 1 - sum(num) / sum(den)
+    sql: |
+      WITH fc AS (
+        SELECT f.plan_version_id, f.item_id, f.customer_id, w.fiscal_month, sum(f.units) AS forecast
+        FROM gold.forecast_value f JOIN versions() v USING (plan_version_id) JOIN week_month() w USING (fiscal_week)
+        WHERE v.scenario_type = 'plan_of_record' AND f.forecast_type = 'consensus' AND v.cycle_status = 'closed'
+        GROUP BY ALL),
+      act AS (
+        SELECT h.item_id, h.customer_id, w.fiscal_month, sum(h.units_ordered) AS actual
+        FROM gold.demand_history h JOIN week_month() w USING (fiscal_week) GROUP BY ALL),
+      complete AS (  -- only months whose actuals are complete
+        SELECT w.fiscal_month FROM week_month() w JOIN graph.fiscal_period p ON p.id = w.fiscal_month
+        GROUP BY 1 HAVING max(p.end_date) <= (SELECT max(p2.end_date) FROM gold.demand_history h
+                                              JOIN graph.fiscal_period p2 ON p2.id = h.fiscal_week))
+      SELECT fc.plan_version_id, fc.item_id, fc.customer_id, f.product_family_id, fc.fiscal_month,
+             abs(fc.forecast - coalesce(a.actual, 0)) AS num, coalesce(a.actual, 0) AS den
+      FROM fc LEFT JOIN act a USING (item_id, customer_id, fiscal_month) JOIN item_family() f USING (item_id)
+      WHERE fc.fiscal_month IN (SELECT fiscal_month FROM complete)
   - id: KPI-FCST-BIAS
     name: Forecast bias
     definition: Sum of forecast minus actual over sum of actual for the same grain and lag as forecast accuracy. Positive means over-forecasting.
@@ -17,6 +47,25 @@ metrics:
     unit: ratio
     direction: closer_to_zero_is_better
     grain: item, customer, fiscal_month
+    domain: demand
+    dimensions: [plan_version_id, item_id, customer_id, product_family_id, fiscal_month]
+    sql: |
+      WITH fc AS (
+        SELECT f.plan_version_id, f.item_id, f.customer_id, w.fiscal_month, sum(f.units) AS forecast
+        FROM gold.forecast_value f JOIN versions() v USING (plan_version_id) JOIN week_month() w USING (fiscal_week)
+        WHERE v.scenario_type = 'plan_of_record' AND f.forecast_type = 'consensus' AND v.cycle_status = 'closed'
+        GROUP BY ALL),
+      act AS (
+        SELECT h.item_id, h.customer_id, w.fiscal_month, sum(h.units_ordered) AS actual
+        FROM gold.demand_history h JOIN week_month() w USING (fiscal_week) GROUP BY ALL),
+      complete AS (  -- only months whose actuals are complete
+        SELECT w.fiscal_month FROM week_month() w JOIN graph.fiscal_period p ON p.id = w.fiscal_month
+        GROUP BY 1 HAVING max(p.end_date) <= (SELECT max(p2.end_date) FROM gold.demand_history h
+                                              JOIN graph.fiscal_period p2 ON p2.id = h.fiscal_week))
+      SELECT fc.plan_version_id, fc.item_id, fc.customer_id, f.product_family_id, fc.fiscal_month,
+             fc.forecast - coalesce(a.actual, 0) AS num, coalesce(a.actual, 0) AS den
+      FROM fc LEFT JOIN act a USING (item_id, customer_id, fiscal_month) JOIN item_family() f USING (item_id)
+      WHERE fc.fiscal_month IN (SELECT fiscal_month FROM complete)
   - id: KPI-FILL-RATE
     name: Fill rate
     definition: Units shipped on the first shipment over units ordered.
@@ -24,6 +73,12 @@ metrics:
     unit: ratio
     direction: higher_is_better
     grain: item, customer, fiscal_week
+    domain: demand
+    dimensions: [item_id, customer_id, product_family_id, fiscal_week, fiscal_month]
+    sql: |
+      SELECT h.item_id, h.customer_id, f.product_family_id, h.fiscal_week, w.fiscal_month,
+             h.units_shipped AS num, h.units_ordered AS den
+      FROM gold.demand_history h JOIN week_month() w USING (fiscal_week) JOIN item_family() f USING (item_id)
   - id: KPI-OTIF
     name: On time in full
     definition: Share of order lines delivered complete on or before the requested date.
@@ -31,6 +86,8 @@ metrics:
     unit: ratio
     direction: higher_is_better
     grain: customer, fiscal_week
+    domain: demand
+    missing: Delivery records per order line (delivered quantity and date). The ERP extract has orders and weekly shipments but no proof of delivery.
   - id: KPI-INV-DAYS
     name: Inventory days of supply
     definition: On-hand inventory divided by average daily forward demand over the next 13 weeks.
@@ -38,6 +95,21 @@ metrics:
     unit: days
     direction: target_range
     grain: item, site, fiscal_week
+    domain: supply
+    dimensions: [item_id, product_family_id, fiscal_week]
+    sql: |
+      WITH last AS (SELECT max(fiscal_week) AS wk FROM gold.inventory_snapshot),
+      oh AS (SELECT item_id, fiscal_week, sum(on_hand) AS on_hand FROM gold.inventory_snapshot
+             WHERE fiscal_week = (SELECT wk FROM last) GROUP BY ALL),
+      fwd AS (  -- next 13 weeks of the current consensus demand plan
+        SELECT f.item_id, sum(f.units) AS units FROM gold.forecast_value f JOIN versions() v USING (plan_version_id)
+        JOIN graph.fiscal_period p ON p.id = f.fiscal_week
+        WHERE v.cycle_id = current_cycle() AND v.scenario_type = 'consensus' AND f.forecast_type = 'consensus'
+          AND p.start_date > (SELECT end_date FROM graph.fiscal_period WHERE id = (SELECT wk FROM last))
+          AND p.start_date <= (SELECT end_date FROM graph.fiscal_period WHERE id = (SELECT wk FROM last)) + INTERVAL 91 DAY
+        GROUP BY 1)
+      SELECT oh.item_id, f.product_family_id, oh.fiscal_week, oh.on_hand AS num, fwd.units / 91.0 AS den
+      FROM oh JOIN fwd USING (item_id) JOIN item_family() f USING (item_id)
   - id: KPI-REVENUE
     name: Net revenue
     definition: Net sales after promotions and price adjustments.
@@ -45,6 +117,11 @@ metrics:
     unit: USD
     direction: higher_is_better
     grain: product_family, fiscal_month
+    domain: finance
+    dimensions: [plan_version_id, product_family_id, fiscal_month]
+    value: sum(num)
+    sql: |
+      SELECT plan_version_id, product_family_id, fiscal_month, amount AS num, 1 AS den FROM pnl_all() WHERE pnl_line_id = 'PNL-REV'
   - id: KPI-GM-PCT
     name: Gross margin percent
     definition: Net revenue minus cost of goods sold (material, labor, overhead, freight, tariffs), over net revenue.
@@ -52,6 +129,12 @@ metrics:
     unit: ratio
     direction: higher_is_better
     grain: product_family, fiscal_month
+    domain: finance
+    dimensions: [plan_version_id, product_family_id, fiscal_month]
+    sql: |
+      SELECT plan_version_id, product_family_id, fiscal_month,
+             sum(amount) FILTER (WHERE pnl_line_id = 'PNL-GM') AS num, sum(amount) FILTER (WHERE pnl_line_id = 'PNL-REV') AS den
+      FROM pnl_all() GROUP BY ALL
   - id: KPI-EBITDA
     name: EBITDA
     definition: Gross margin minus SG&A, before depreciation and amortization.
@@ -59,6 +142,11 @@ metrics:
     unit: USD
     direction: higher_is_better
     grain: product_family, fiscal_month
+    domain: finance
+    dimensions: [plan_version_id, product_family_id, fiscal_month]
+    value: sum(num)
+    sql: |
+      SELECT plan_version_id, product_family_id, fiscal_month, amount AS num, 1 AS den FROM pnl_all() WHERE pnl_line_id = 'PNL-EBITDA'
   - id: KPI-EBITDA-PCT
     name: EBITDA margin
     definition: EBITDA over net revenue.
@@ -66,6 +154,12 @@ metrics:
     unit: ratio
     direction: higher_is_better
     grain: product_family, fiscal_month
+    domain: finance
+    dimensions: [plan_version_id, product_family_id, fiscal_month]
+    sql: |
+      SELECT plan_version_id, product_family_id, fiscal_month,
+             sum(amount) FILTER (WHERE pnl_line_id = 'PNL-EBITDA') AS num, sum(amount) FILTER (WHERE pnl_line_id = 'PNL-REV') AS den
+      FROM pnl_all() GROUP BY ALL
   - id: KPI-CCC
     name: Cash conversion cycle
     definition: Days inventory outstanding plus days sales outstanding minus days payables outstanding.
@@ -73,6 +167,8 @@ metrics:
     unit: days
     direction: lower_is_better
     grain: fiscal_month
+    domain: finance
+    missing: Receivables and payables balances (or invoices with due and paid dates) by month. Payment terms are known, but not what was actually paid when.
   - id: KPI-CAP-UTIL
     name: Capacity utilization
     definition: Planned resource hours over available resource hours.
@@ -80,6 +176,17 @@ metrics:
     unit: ratio
     direction: target_range
     grain: resource, fiscal_week
+    domain: supply
+    dimensions: [plan_version_id, resource_id, site_id, fiscal_week, fiscal_month]
+    sql: |
+      WITH used AS (
+        SELECT s.plan_version_id, po.target_id AS resource_id, s.fiscal_week, sum(s.resource_hours_used) AS hours
+        FROM gold.supply_plan_value s JOIN graph.produced_on po ON po.source_id = s.item_id AND po.is_primary
+        GROUP BY ALL)
+      SELECT u.plan_version_id, u.resource_id, r.target_id AS site_id, u.fiscal_week, w.fiscal_month,
+             u.hours AS num, c.available_hours AS den
+      FROM used u JOIN gold.capacity_weekly c ON c.resource_id = u.resource_id AND c.fiscal_week = u.fiscal_week
+      JOIN graph.resource_at_site r ON r.source_id = u.resource_id JOIN week_month() w ON w.fiscal_week = u.fiscal_week
   - id: KPI-PREMIUM-FREIGHT
     name: Premium freight spend
     definition: Spend on expedited and air freight above the standard lane cost.
@@ -87,3 +194,5 @@ metrics:
     unit: USD
     direction: lower_is_better
     grain: fiscal_month
+    domain: supply
+    missing: Freight invoices by shipment with mode, so actual cost can be compared with the standard lane cost. Lanes and standard costs are known; invoices are not.

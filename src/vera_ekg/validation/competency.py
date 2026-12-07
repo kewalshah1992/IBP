@@ -19,6 +19,7 @@ import yaml
 from ..ontology import REPO_ROOT
 
 QUERIES = REPO_ROOT / "validation" / "competency"
+MACROS = REPO_ROOT / "semantic" / "macros.sql"
 ORDERED = {"ranking"}  # lists whose order is part of the answer; other lists are compared as sets
 NOT_ANSWERS = {  # answer key fields that are inputs to the question or explanations, not answers
     "CQ01": {"top_component_code": "source-system part code, not kept in gold", "note": "explanation"},
@@ -47,7 +48,7 @@ def run_question(con: duckdb.DuckDBPyConnection, path: Path) -> dict:
 
 
 def run_all(con: duckdb.DuckDBPyConnection) -> dict[str, dict | Exception]:
-    con.execute((QUERIES / "_macros.sql").read_text())
+    con.execute(MACROS.read_text())
     out: dict[str, dict | Exception] = {}
     for p in sorted(QUERIES.glob("CQ*.sql")):
         try:

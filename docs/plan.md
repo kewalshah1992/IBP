@@ -141,3 +141,16 @@ Each phase lands on the `feat/ekg-v1` branch for review.
     generated; only business rules are hand-written, each as a SQL query that
     returns the offending rows. Each rule has a severity: errors gate the
     build, warnings go to the data owner.
+16. **Metrics as numerator and denominator.** Each metric's SQL returns rows
+    at its finest grain with `num` and `den`; any slice is `sum(num) /
+    sum(den)` (additive metrics use `sum(num)`). Averaging ratios is the
+    classic dashboard error, and this makes it impossible. Metrics no source
+    can compute yet record what data is missing instead of being estimated.
+17. **One semantic layer.** `semantic/macros.sql` (BOM explosion, P&L
+    subtotals, cycle and scenario lookups) is shared by the competency queries
+    and the access layer, so a validated definition is the one agents use.
+18. **Access by persona and domain.** Each persona sees a set of ontology
+    domains; entities, traversals and metrics are filtered by them. Row-level
+    rules (a manager's own accounts) belong in the warehouse's row-level
+    security once entities carry ownership. The persona comes from the
+    caller's identity, never from tool arguments.
