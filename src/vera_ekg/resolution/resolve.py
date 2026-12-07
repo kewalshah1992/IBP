@@ -30,7 +30,7 @@ class Resolver:
         self.con = con
         self.threshold = float(con.execute(
             "SELECT threshold_value FROM silver.vera_app__policy WHERE id = 'POL-MDM'").fetchone()[0])
-        raw = yaml.safe_load(decisions_path.read_text()) if decisions_path.exists() else {}
+        raw = yaml.safe_load(decisions_path.read_text(encoding="utf-8")) if decisions_path.exists() else {}
         self.decisions = {(d["entity"], d["system"], str(d["source_key"])): d for d in (raw or {}).get("decisions", [])}
         self.queue: list[dict] = []
 

@@ -30,8 +30,8 @@ def _cell(text: str) -> str:
 
 def render() -> str:
     onto = load_ontology()
-    metrics = yaml.safe_load(METRICS.read_text())["metrics"]
-    cqs = yaml.safe_load(CQS.read_text())["questions"]
+    metrics = yaml.safe_load(METRICS.read_text(encoding="utf-8"))["metrics"]
+    cqs = yaml.safe_load(CQS.read_text(encoding="utf-8"))["questions"]
 
     out: list[str] = []
     w = out.append
@@ -148,7 +148,7 @@ SOURCES_DOC = REPO_ROOT / "docs" / "sources.md"
 
 
 def render_sources() -> str:
-    spec = yaml.safe_load(SOURCES.read_text())
+    spec = yaml.safe_load(SOURCES.read_text(encoding="utf-8"))
     out: list[str] = []
     w = out.append
     w("# Source systems for Halvern Home Appliances (fictional)")
@@ -215,7 +215,7 @@ def _silver_refs(sql: str) -> list[str]:
 def render_mappings() -> str:
     """Source-to-target lineage: which silver tables each gold table is built from."""
     onto = load_ontology()
-    app_tables = set(yaml.safe_load(SOURCES.read_text())["systems"]["vera_app"]["tables"])
+    app_tables = set(yaml.safe_load(SOURCES.read_text(encoding="utf-8"))["systems"]["vera_app"]["tables"])
     out: list[str] = []
     w = out.append
     w("# Source-to-target mappings")
@@ -235,7 +235,7 @@ def render_mappings() -> str:
         for c in classes:
             f = TRANSFORMS / "gold" / f"{c.table_name}.sql"
             if f.exists():
-                refs = ", ".join(f"`{r}`" for r in _silver_refs(f.read_text()))
+                refs = ", ".join(f"`{r}`" for r in _silver_refs(f.read_text(encoding="utf-8")))
                 method = f"SQL ([{f.name}](../transforms/gold/{f.name}))"
             elif c.table_name in app_tables:
                 refs, method = f"`vera_app__{c.table_name}`", "Vera app, passed through"
@@ -249,7 +249,7 @@ def render_mappings() -> str:
 def _lineage(c, app_tables) -> str:
     f = TRANSFORMS / "gold" / f"{c.table_name}.sql"
     if f.exists():
-        return ", ".join(f"`{r}`" for r in _silver_refs(f.read_text())) + f" via `transforms/gold/{f.name}`"
+        return ", ".join(f"`{r}`" for r in _silver_refs(f.read_text(encoding="utf-8"))) + f" via `transforms/gold/{f.name}`"
     if c.table_name in app_tables:
         return f"`vera_app__{c.table_name}` (the Vera app, passed through)"
     return "-"
@@ -261,7 +261,7 @@ def render_data_dictionary() -> str:
 
     onto = load_ontology()
     g = spec()
-    app_tables = set(yaml.safe_load(SOURCES.read_text())["systems"]["vera_app"]["tables"])
+    app_tables = set(yaml.safe_load(SOURCES.read_text(encoding="utf-8"))["systems"]["vera_app"]["tables"])
     role_title = {"node": "Node", "edge": "Edge", "fact": "Fact", "dimension": "Dimension"}
     out: list[str] = []
     w = out.append
@@ -311,10 +311,10 @@ def render_data_dictionary() -> str:
 
 def main() -> None:
     DOCS.parent.mkdir(parents=True, exist_ok=True)
-    DOCS.write_text(render())
-    SOURCES_DOC.write_text(render_sources())
-    MAPPINGS_DOC.write_text(render_mappings())
-    DICTIONARY_DOC.write_text(render_data_dictionary())
+    DOCS.write_text(render(), encoding="utf-8", newline="\n")
+    SOURCES_DOC.write_text(render_sources(), encoding="utf-8", newline="\n")
+    MAPPINGS_DOC.write_text(render_mappings(), encoding="utf-8", newline="\n")
+    DICTIONARY_DOC.write_text(render_data_dictionary(), encoding="utf-8", newline="\n")
     print("wrote " + ", ".join(str(p.relative_to(REPO_ROOT)) for p in (DOCS, SOURCES_DOC, MAPPINGS_DOC, DICTIONARY_DOC)))
 
 

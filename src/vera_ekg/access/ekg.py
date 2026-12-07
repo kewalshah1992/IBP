@@ -36,7 +36,7 @@ def _num(x):
 class EKG:
     def __init__(self, con: duckdb.DuckDBPyConnection, persona: str | None = None):
         self.con = con
-        con.execute(MACROS.read_text())
+        con.execute(MACROS.read_text(encoding="utf-8"))
         self.persona = persona
         onto = load_ontology()
         self._domain = {c.name: c.domain for c in onto.classes.values()}
@@ -44,12 +44,12 @@ class EKG:
         if persona is None:
             self.domains = set(self._domain.values())
         else:
-            personas = yaml.safe_load(POLICY.read_text())["personas"]
+            personas = yaml.safe_load(POLICY.read_text(encoding="utf-8"))["personas"]
             if persona not in personas:
                 raise AccessDenied(f"unknown persona {persona!r}; known: {sorted(personas)}")
             d = personas[persona]["domains"]
             self.domains = set(self._domain.values()) if d == "all" else set(d)
-        self.metrics = {m["id"]: m for m in yaml.safe_load(METRICS.read_text())["metrics"]}
+        self.metrics = {m["id"]: m for m in yaml.safe_load(METRICS.read_text(encoding="utf-8"))["metrics"]}
 
     # ------------------------------------------------------------------ context
     @cached_property

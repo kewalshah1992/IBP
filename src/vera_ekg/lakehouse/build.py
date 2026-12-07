@@ -54,7 +54,7 @@ def conform(data: pa.Table, cls: ClassDef) -> pa.Table:
 
 
 def _sql(path: Path) -> str:
-    return path.read_text()
+    return path.read_text(encoding="utf-8")
 
 
 def _view(con, cat, namespace: str, name: str) -> None:
@@ -85,7 +85,7 @@ def build_bronze(cat: SqlCatalog, raw: Path = RAW, batch: str = "cycle-fy26m12")
 # ------------------------------------------------------------------ silver
 def build_silver(cat: SqlCatalog, con: duckdb.DuckDBPyConnection, cycle_tag: str) -> dict[str, int]:
     expose(con, cat, "bronze")
-    files = {str(p.relative_to(TRANSFORMS / "silver").with_suffix("")): p for p in (TRANSFORMS / "silver").rglob("*.sql")}
+    files = {p.relative_to(TRANSFORMS / "silver").with_suffix("").as_posix(): p for p in (TRANSFORMS / "silver").rglob("*.sql")}
     order = [k for k in SILVER_FIRST if k in files] + sorted(k for k in files if k not in SILVER_FIRST)
     counts = {}
     for key in order:
@@ -132,7 +132,7 @@ def build_gold(cat: SqlCatalog, con: duckdb.DuckDBPyConnection) -> dict[str, dic
     expose(con, cat, "silver")
     macros = TRANSFORMS / "gold" / "_macros.sql"
     if macros.exists():
-        con.execute(macros.read_text())
+        con.execute(macros.read_text(encoding="utf-8"))
     onto = load_ontology()
     report = {}
     for cls in sorted(onto.classes.values(), key=lambda c: c.table_name):

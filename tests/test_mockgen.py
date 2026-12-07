@@ -27,27 +27,27 @@ def raw(data_dir: Path, system: str, table: str) -> pd.DataFrame:
 
 @pytest.fixture(scope="session")
 def ak(data_dir) -> dict:
-    return json.loads((data_dir / "truth" / "answer_key.json").read_text())
+    return json.loads((data_dir / "truth" / "answer_key.json").read_text(encoding="utf-8"))
 
 
 # ------------------------------------------------------------------ structure
 def test_generation_is_deterministic(data_dir, tmp_path):
-    first = json.loads((data_dir / "manifest.json").read_text())
+    first = json.loads((data_dir / "manifest.json").read_text(encoding="utf-8"))
     second = generate(tmp_path)
     for part in ("raw", "truth"):
         assert {k: v["fingerprint"] for k, v in first[part].items()} == {k: v["fingerprint"] for k, v in second[part].items()}
 
 
 def test_source_catalog_matches_generated_tables(data_dir):
-    spec = yaml.safe_load((REPO_ROOT / "spec" / "sources.yaml").read_text())
-    manifest = json.loads((data_dir / "manifest.json").read_text())
+    spec = yaml.safe_load((REPO_ROOT / "spec" / "sources.yaml").read_text(encoding="utf-8"))
+    manifest = json.loads((data_dir / "manifest.json").read_text(encoding="utf-8"))
     generated = {tuple(k.split("/")) for k in manifest["raw"]}
     listed = {(s, t) for s, sys in spec["systems"].items() for t in sys["tables"]}
     assert generated == listed
 
 
 def test_truth_covers_every_ontology_class(data_dir):
-    manifest = json.loads((data_dir / "manifest.json").read_text())
+    manifest = json.loads((data_dir / "manifest.json").read_text(encoding="utf-8"))
     from vera_ekg.ontology import load_ontology
     assert set(manifest["truth"]) == {c.table_name for c in load_ontology().classes.values()}
 

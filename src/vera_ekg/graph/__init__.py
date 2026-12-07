@@ -13,5 +13,5 @@ def connect(cat=None) -> duckdb.DuckDBPyConnection:
 
     con = duckdb.connect()
     expose(con, cat or get_catalog(), "gold")
-    con.execute((GRAPH_DIR / "duckdb_views.sql").read_text())
+    con.execute((GRAPH_DIR / "duckdb_views.sql").read_text(encoding="utf-8"))
     return con

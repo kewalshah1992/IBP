@@ -397,7 +397,7 @@ class PlanBuilder:
         return [(k, round(float(v), 2)) for k, v in val.items()]
 
     def _kpis_targets(self):
-        metrics = yaml.safe_load((REPO_ROOT / "ontology" / "metrics.yaml").read_text())["metrics"]
+        metrics = yaml.safe_load((REPO_ROOT / "ontology" / "metrics.yaml").read_text(encoding="utf-8"))["metrics"]
         for m in metrics:
             self.n["kpi"].append(dict(id=m["id"], name=m["name"], definition=m["definition"], unit=m["unit"],
                                       direction=m["direction"]))

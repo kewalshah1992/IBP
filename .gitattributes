@@ -1,0 +1,4 @@
+# Keep LF line endings in every checkout, so generated files compare equal on Windows too.
+* text=auto eol=lf
+*.parquet binary
+*.db binary
