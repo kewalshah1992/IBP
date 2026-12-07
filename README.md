@@ -24,9 +24,9 @@ The design follows the *Agentic IBP — Product Plan (Draft v0.1)*:
 | 1 | Ontology v0 (LinkML), metrics registry, docs, tests | Done |
 | 2 | Mock data generator with planted stories, source catalog, answer key | Done |
 | 3 | Iceberg lakehouse (bronze/silver/gold, cycle tags, scenario branches, plan tags) | Done |
-| 4 | Entity resolution and shared dimensions | **Done, in review** |
-| 5 | Graph layer (node/edge views, DuckPGQ property graph) | Next |
-| 6 | Validation: data quality and competency-question tests | |
+| 4 | Entity resolution and shared dimensions | Done |
+| 5 | Graph layer: views and property graph DDL for DuckDB, DuckPGQ, BigQuery Graph and Spanner Graph | **Done, in review** |
+| 6 | Validation: data quality and competency-question tests | Next |
 | 7 | Access layer: `find_entity`, `traverse`, `get_metrics`, `explain_change` | |
 | 8 | Docs, including porting notes for BigQuery Graph and Spanner Graph | |
 
@@ -110,6 +110,24 @@ decides (`spec/steward_decisions.yaml`). Gold is built on the crosswalks.
 - `data/reports/master_data.md`: what was merged and how, the review queue, lead-time conflicts
   between the sheets and the ERP, and a conformance check that every reference in gold (178 of them)
   resolves to a node or dimension.
+
+## The graph
+
+`make graph` generates the property graph from the ontology: 33 node elements and 73 edge elements
+(the three polymorphic edges are split into one element per target type). The same definition is
+rendered four ways, all in `graph/`:
+
+| File | Engine | Where the data is |
+|---|---|---|
+| `duckdb_views.sql` | DuckDB (this prototype) | Gold Iceberg files, read in place |
+| `duckpgq.sql` | DuckDB with the DuckPGQ extension | Same views |
+| `bigquery.sql` | BigQuery Graph | Gold Iceberg tables, read in place |
+| `spanner.sql` | Spanner Graph | A loaded copy, for low-latency serving |
+
+Over the mock data the graph has about 12,500 nodes and 38,000 edges. `docs/graph.md` lists every
+element and four example questions, each in GQL and in the plain SQL the prototype runs, such as
+"which finished goods depend on parts from suppliers owned by Meridian?". `vera_ekg.graph.connect()`
+returns a DuckDB connection with the graph views ready to query.
 
 ## Reading the ontology
 

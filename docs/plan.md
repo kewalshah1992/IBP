@@ -117,3 +117,16 @@ Each phase lands on the `feat/ekg-v1` branch for review.
     its master ID; quotas on duplicate records add up under it. The ERP is the
     system of record for customers; CRM accounts link by the cross-reference
     first, then by name within the same state.
+12. **One graph definition, four renderings.** `vera_ekg.graph` builds the
+    graph elements from the ontology and renders DuckDB views, DuckPGQ,
+    BigQuery Graph and Spanner Graph DDL. BigQuery reads the gold Iceberg
+    tables in place; Spanner holds a loaded copy for serving. Polymorphic edges
+    are split into one element per target type, because SQL/PGQ edges must
+    reference one node table at each end. Facts stay tables, reached through
+    metrics, not graph elements.
+13. **Plain SQL as the tested fallback.** The DuckPGQ extension can't be
+    downloaded in the build environment, so the prototype queries the graph
+    through generated views (`graph.node`, `graph.edge` and one view per
+    element) with joins and recursive CTEs. The DuckPGQ, BigQuery and Spanner
+    DDL is generated and checked for consistency (unique keys, labels and
+    property types) but has not been run against those engines here.

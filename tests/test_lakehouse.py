@@ -5,23 +5,12 @@ from __future__ import annotations
 import json
 
 import duckdb
-import pytest
 
-from vera_ekg.lakehouse.build import arrow_schema, build_all
-from vera_ekg.lakehouse.catalog import expose, get_catalog
-from vera_ekg.lakehouse.compare import PENDING_ENTITY_RESOLUTION, compare
+from vera_ekg.lakehouse.build import arrow_schema
+from vera_ekg.lakehouse.catalog import expose
+from vera_ekg.lakehouse.compare import PENDING_ENTITY_RESOLUTION
 from vera_ekg.lakehouse.conformance import check
-from vera_ekg.mockgen.__main__ import generate
 from vera_ekg.ontology import load_ontology
-
-
-@pytest.fixture(scope="session")
-def built(tmp_path_factory):
-    data = tmp_path_factory.mktemp("data")
-    generate(data)
-    cat = get_catalog(tmp_path_factory.mktemp("warehouse"), fresh=True)
-    summary = build_all(cat, raw=data / "raw")
-    return dict(cat=cat, summary=summary, data=data, results=compare(cat, data / "truth"))
 
 
 def test_bronze_lands_every_source_row(built):
@@ -50,13 +39,6 @@ def test_gold_matches_truth_everywhere(built):
     results = built["results"]
     differs = {k for k, v in results.items() if v["status"] != "match"}
     assert differs == set(PENDING_ENTITY_RESOLUTION) == set(), differs
-
-
-@pytest.fixture(scope="session")
-def gold(built):
-    con = duckdb.connect()
-    expose(con, built["cat"], "gold")
-    return con
 
 
 def test_merged_vendor_shows_the_board_is_single_sourced(gold):
