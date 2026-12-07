@@ -17,6 +17,7 @@ handle in later phases.
 from __future__ import annotations
 
 import hashlib
+import re
 from datetime import timedelta
 
 import numpy as np
@@ -66,7 +67,7 @@ def name_variant(name: str, i: int) -> str:
     variants = [
         lambda s: s,
         lambda s: s.upper(),
-        lambda s: s.replace(" Ltd", "").replace(" Inc", "").replace(" Co", "").replace(" Corp", ""),
+        lambda s: re.sub(r"\s+(Ltd|Inc|Co|Corp|LLC)\.?$", "", s),
         lambda s: s.replace("&", "and"),
         lambda s: s.split(" ")[0] + " " + s.split(" ")[1] if len(s.split(" ")) > 2 else s,
     ]
@@ -334,12 +335,12 @@ def render(ctx: Context) -> dict[str, dict[str, pd.DataFrame]]:
     bud["Family"] = bud.product_family_id.map(fam_names)
     bud["Period"] = bud.fiscal_month.str.replace("FY27-M", "FY27 P")
     sheet["budget_fy27"] = bud.pivot_table(index=["Line", "Family"], columns="Period", values="amount", aggfunc="sum").reset_index()
-    conflicts = {(k, c): lt for k, c, lt in cat.LEAD_TIME_CONFLICTS}
+    conflicts = {(k, c): delta for k, c, delta in cat.LEAD_TIME_CONFLICTS}
     lt_rows = []
     for i, s in enumerate(ctx.supplies):
         key = s["supplier_key"]
         lt_rows.append({"Supplier": name_variant(sup[key]["name"], i), "Part Number": s["code"],
-                        "Quoted Lead Time (days)": conflicts.get((key, s["code"]), s["lead_time_days"]),
+                        "Quoted Lead Time (days)": s["lead_time_days"] + conflicts.get((key, s["code"]), 0),
                         "Last Updated": (WEEKS[95].start + timedelta(days=i % 20)).strftime("%m/%d/%Y")})
     sheet["supplier_lead_times"] = pd.DataFrame(lt_rows)
     sheet["sub_tier_suppliers"] = pd.DataFrame([{

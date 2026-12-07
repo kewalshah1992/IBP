@@ -110,6 +110,23 @@ def build_silver(cat: SqlCatalog, con: duckdb.DuckDBPyConnection, cycle_tag: str
     return counts
 
 
+# ------------------------------------------------------------------ master data
+def build_mdm(cat: SqlCatalog, con: duckdb.DuckDBPyConnection, cycle_tag: str | None = None) -> dict[str, pd.DataFrame]:
+    """Entity resolution between silver and gold: crosswalks, review queue, conflicts (silver.mdm__*).
+
+    The crosswalks are tagged with the cycle like the rest of silver, so a plan can be traced to the
+    exact matching decisions that were in force when it was made.
+    """
+    from ..resolution.resolve import Resolver
+    out = Resolver(con).run()
+    for name, df in out.items():
+        tbl = write_table(cat, "silver", name, pa.Table.from_pandas(df, preserve_index=False))
+        if cycle_tag and tbl.current_snapshot() is not None:
+            tbl.manage_snapshots().create_tag(tbl.current_snapshot().snapshot_id, cycle_tag).commit()
+        _view(con, cat, "silver", name)
+    return out
+
+
 # ------------------------------------------------------------------ gold
 def build_gold(cat: SqlCatalog, con: duckdb.DuckDBPyConnection) -> dict[str, dict]:
     expose(con, cat, "silver")
@@ -177,5 +194,6 @@ def build_all(cat: SqlCatalog, raw: Path = RAW) -> dict:
     cycle = con.execute(f"SELECT data_snapshot_tag FROM read_parquet('{raw}/vera_app/planning_cycle.parquet') "
                         "WHERE status = 'in_progress'").fetchone()[0]
     silver = build_silver(cat, con, cycle)
+    mdm = build_mdm(cat, con, cycle)
     gold = build_gold(cat, con)
-    return dict(bronze=bronze, silver=silver, gold=gold, cycle_tag=cycle, seconds=round(time.time() - t0, 1))
+    return dict(bronze=bronze, silver=silver, mdm=mdm, gold=gold, cycle_tag=cycle, seconds=round(time.time() - t0, 1))

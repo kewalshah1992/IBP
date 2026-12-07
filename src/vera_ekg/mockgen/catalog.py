@@ -350,13 +350,13 @@ ERP_DUPLICATE_VENDORS = {
     "midwest": ("MIDWEST MOLDING INCORPORATED", 0.0),
     "aquapump": ("Aqua Pump Systems Co.", 0.0),
 }
-# (supplier_key, item_code, quoted lead time in the procurement sheet) - differs from ERP
+# (supplier_key, item_code, days the procurement sheet's quoted lead time differs from the ERP)
 LEAD_TIME_CONFLICTS = [
-    ("lumen", "CB-MAIN", 70),
-    ("hardline", "HINGE-SET", 63),
-    ("haiphong", "CAB-LAU", 56),
-    ("kinsei", "COMP-STD", 49),
-    ("aquapump", "PUMP-DRAIN", 52),
+    ("lumen", "CB-MAIN", 14),
+    ("hardline", "HINGE-SET", 13),
+    ("haiphong", "CAB-LAU", 5),
+    ("kinsei", "COMP-STD", 2),
+    ("aquapump", "PUMP-DRAIN", 6),
 ]
 
 # ---------------------------------------------------------------- customers

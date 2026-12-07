@@ -23,9 +23,9 @@ The design follows the *Agentic IBP — Product Plan (Draft v0.1)*:
 | 0 | Environment check, competency questions | Done |
 | 1 | Ontology v0 (LinkML), metrics registry, docs, tests | Done |
 | 2 | Mock data generator with planted stories, source catalog, answer key | Done |
-| 3 | Iceberg lakehouse (bronze/silver/gold, cycle tags, scenario branches, plan tags) | **Done, in review** |
-| 4 | Entity resolution and shared dimensions | Next |
-| 5 | Graph layer (node/edge views, DuckPGQ property graph) | |
+| 3 | Iceberg lakehouse (bronze/silver/gold, cycle tags, scenario branches, plan tags) | Done |
+| 4 | Entity resolution and shared dimensions | **Done, in review** |
+| 5 | Graph layer (node/edge views, DuckPGQ property graph) | Next |
 | 6 | Validation: data quality and competency-question tests | |
 | 7 | Access layer: `find_entity`, `traverse`, `get_metrics`, `explain_change` | |
 | 8 | Docs, including porting notes for BigQuery Graph and Spanner Graph | |
@@ -98,9 +98,18 @@ schema generated from the ontology and master IDs minted from each entity's syst
   (`pv-fy26m11-por-fin`).
 - DuckDB reads the Iceberg data files in place; nothing is copied.
 
-`data/reports/gold_vs_truth.md` compares gold with the answer key: 95 of 108 tables match exactly.
-The other 13 need entity resolution (duplicate vendors, missing cross-references, typed names),
-which is the next PR.
+Between silver and gold, **entity resolution** gives every real-world supplier and customer one
+master ID. It writes crosswalks from each system's keys to master IDs (`silver.mdm__supplier_xref`,
+`silver.mdm__customer_xref`), merges duplicate vendor records, matches names typed into the planning
+sheets and retailer feeds, and sends low-confidence matches to a review queue that a data steward
+decides (`spec/steward_decisions.yaml`). Gold is built on the crosswalks.
+
+`make lakehouse` writes two reports:
+
+- `data/reports/gold_vs_truth.md`: gold compared with the answer key. All 108 tables match exactly.
+- `data/reports/master_data.md`: what was merged and how, the review queue, lead-time conflicts
+  between the sheets and the ERP, and a conformance check that every reference in gold (178 of them)
+  resolves to a node or dimension.
 
 ## Reading the ontology
 

@@ -1,0 +1,18 @@
+# Data steward decisions on matches below the auto-merge threshold (POL-MDM: 0.97).
+#
+# Hand-authored by the data steward after reviewing data/reports/review_queue.md.
+# Each decision is reapplied on every run, so a name is reviewed once, not every cycle.
+# decision: approve (use master_id) or reject (never match this source record to the candidate).
+decisions:
+  # Sales account managers abbreviate ship-to regions to two letters in the forecast sheet,
+  # and retailers use the same abbreviations in their sell-out feeds.
+  - {entity: customer, system: planning_sheet, source_key: "APPLIANCE GALAXY NO", master_id: CUS-210052, decision: approve, decided_by: PER-008, decided_on: 2026-12-04, note: "NO = Northeast"}
+  - {entity: customer, system: planning_sheet, source_key: "BRIGHTLINE HOME STORES CE", master_id: CUS-210022, decision: approve, decided_by: PER-008, decided_on: 2026-12-04, note: "CE = Central"}
+  - {entity: customer, system: planning_sheet, source_key: "COSTWAY WAREHOUSE CLUB CE", master_id: CUS-210042, decision: approve, decided_by: PER-008, decided_on: 2026-12-04, note: "CE = Central"}
+  - {entity: customer, system: planning_sheet, source_key: "HOMESTEAD DEPOT CE", master_id: CUS-210012, decision: approve, decided_by: PER-008, decided_on: 2026-12-04, note: "CE = Central"}
+  - {entity: customer, system: planning_sheet, source_key: "VALUEMART SUPERSTORES SO", master_id: CUS-210032, decision: approve, decided_by: PER-008, decided_on: 2026-12-04, note: "SO = South"}
+  - {entity: customer, system: retail_pos, source_key: "APPLIANCE GALAXY NO", master_id: CUS-210052, decision: approve, decided_by: PER-008, decided_on: 2026-12-04, note: "NO = Northeast"}
+  - {entity: customer, system: retail_pos, source_key: "BRIGHTLINE HOME STORES CE", master_id: CUS-210022, decision: approve, decided_by: PER-008, decided_on: 2026-12-04, note: "CE = Central"}
+  - {entity: customer, system: retail_pos, source_key: "COSTWAY WAREHOUSE CLUB CE", master_id: CUS-210042, decision: approve, decided_by: PER-008, decided_on: 2026-12-04, note: "CE = Central"}
+  - {entity: customer, system: retail_pos, source_key: "HOMESTEAD DEPOT CE", master_id: CUS-210012, decision: approve, decided_by: PER-008, decided_on: 2026-12-04, note: "CE = Central"}
+  - {entity: customer, system: retail_pos, source_key: "VALUEMART SUPERSTORES SO", master_id: CUS-210032, decision: approve, decided_by: PER-008, decided_on: 2026-12-04, note: "SO = South"}
