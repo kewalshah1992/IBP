@@ -10,17 +10,19 @@ Materials, plants, vendors, customers, BOMs, routings, orders, stock, costs, pri
 
 | Table | Description | Key | Feeds |
 |---|---|---|---|
-| `mara` | Material master (general data) | MATNR | `Item` |
+| `mara` | Material master, with custom planning fields for lifecycle stage, launch and phase-out dates | MATNR | `Item` |
+| `t006a` | Units of measure | MSEHI | `UnitOfMeasure` |
+| `marm` | Alternative units of measure by material | MATNR, MEINH | `UomConversion` |
 | `t023` | Material groups with family and category | MATKL | `ProductFamily`, `ProductCategory` |
 | `t001w` | Plants, distribution centers and the contract manufacturer | WERKS | `Site` |
 | `marc` | Material data by site, including safety stock and reorder point | MATNR, WERKS | `InventoryPolicy` |
-| `lfa1` | Vendor master | LIFNR | `Supplier` |
+| `lfa1` | Vendor master, with payment terms (ZTERM) and a custom port-of-entry field | LIFNR | `Supplier`, `SupplierInRegion`, `ShipsThrough` |
 | `purchasing_info_record` | Vendor prices, lead times, order units and quota shares by material | INFNR | `Supplies` |
 | `stpo` | Bill of materials lines | STLNR, POSNR | `BomComponent` |
 | `crhd` | Work centers (production lines) | ARBPL | `Resource`, `ResourceAtSite` |
 | `routing` | Which work center makes each material, at what rate | MATNR, ARBPL | `ProducedOn` |
 | `kapa_weekly` | Available hours by work center and week start date | ARBPL, WEEK_START | `CapacityWeekly` |
-| `kna1` | Customer master with a cross-reference to the CRM | KUNNR | `Customer` |
+| `kna1` | Customer master with a CRM cross-reference, delivering DC and delivery lead time | KUNNR | `Customer`, `CustomerInRegion`, `CustomerInChannel`, `ServedBy` |
 | `sales_order_open` | Open sales order lines | VBELN, POSNR | `SalesOrder`, `OrderedBy`, `OrderForItem`, `OrderShipsFrom` |
 | `sales_history` | Weekly ordered and billed quantities by customer and material | KUNNR, MATNR, WEEK_ENDING | `DemandHistory` |
 | `po_open` | Open purchase order lines | EBELN, EBELP | `PurchaseOrder`, `PoToSupplier`, `PoForItem`, `PoDeliversTo` |
@@ -54,10 +56,12 @@ Exports from the spreadsheets that sales, FP&A, procurement and cost engineering
 |---|---|---|---|
 | `sales_forecast_input` | Current cycle sales inputs by account, model and week | Account, Model, Week Starting | `ForecastValue` |
 | `consensus_history` | Legacy monthly cycles before the Vera app went live, with sales inputs and consensus by account, model and week | Cycle, Account, Model, Week Starting | `ForecastValue`, `PlanVersion` |
-| `fpa_gl_mapping` | GL accounts mapped to management P&L lines | GL Account | `PnlLine`, `PnlRollsUp` |
+| `fpa_gl_mapping` | GL accounts mapped to management P&L lines | GL Account | `ActualPnl` |
 | `budget_fy27` | FY27 budget by P&L line and family, one column per fiscal period | Line, Family | `BudgetValue` |
 | `supplier_lead_times` | Quoted lead times from the supplier portal | Supplier, Part Number | `Supplies` |
 | `sub_tier_suppliers` | Tier-2 suppliers disclosed by tier-1 suppliers | Tier 1 Supplier, Tier 2 Supplier, Part Number | `Feeds`, `Supplier` |
+| `product_transitions` | Product launches and the models they replace, with demand transfer rates | Old Model, New Model | `Cannibalizes`, `Replaces` |
+| `pnl_structure` | Management P&L lines, their type, sign, subtotals and parent line | Line Code | `PnlLine`, `PnlRollsUp` |
 | `material_commodity_content` | Commodity content of parts from cost engineering | Part Number, Commodity Code | `MadeOf` |
 
 ## External feeds (`external`, parquet)
@@ -69,7 +73,8 @@ Third-party and reference data.
 | `ports` | Port reference data | LOCODE | `Site` |
 | `port_events` | Port status events such as closures | event_id | `Assumption` |
 | `tariff_notices` | Published tariff notices | Notice ID | `Tariff`, `TariffOnCommodity`, `TariffFromOrigin` |
-| `business_registry` | Company registry with legal names, tax IDs and corporate parents | Registry ID | `Supplier`, `SupplierOwnedBy` |
+| `business_registry` | Company registry with legal names, tax IDs, risk scores and corporate parents | Registry ID | `Supplier`, `SupplierOwnedBy` |
+| `retail_pos` | Weekly sell-out and store stock from retailers, by retailer location and GTIN | Retailer, Location, GTIN, Week Ending | `PosSellout` |
 | `commodity_prices` | Monthly commodity prices | Commodity Code, Month Start | `Commodity` |
 | `commodities` | Commodity reference list | Commodity Code | `Commodity` |
 | `geo_reference` | Countries, states and regions with their parents | Geo Code | `Region`, `RegionWithin` |
@@ -96,11 +101,11 @@ Tables (already ontology-shaped): `planning_cycle`, `scenario`, `plan_version`, 
 | `Supplier` | erp | `lfa1` | LIFNR | SUP-{LIFNR as integer} of the oldest record when duplicates merge; tier-2 and parents SUP-X{Registry ID} |
 | `Contract` | erp | `contracts` | EBELN | CON-{EBELN} |
 | `SalesOrder` | erp | `sales_order_open` | VBELN, POSNR | SO-{VBELN}-{POSNR} |
-| `Promotion` | crm | `promotion__c` | Id | PROMO-{yy}{event}-{account key}, assigned by the trade promotion team |
+| `Promotion` | crm | `promotion__c` | Id | PROMO-{Id} |
 | `PurchaseOrder` | erp | `po_open` | EBELN, EBELP | PO-{EBELN}-{EBELP} |
 | `Shipment` | erp | `inbound_shipments` | SHIPMENT_NO | SHP-{supplier LIFNR}-{fiscal week of ETA} |
 | `FiscalPeriod` | erp | `fiscal_calendar` | FISCAL_YEAR, WEEK | FY27-W05 \| FY27-M02 \| FY27-Q1 \| FY27 |
-| `PnlLine` | planning_sheet | `fpa_gl_mapping` | Management Line | PNL-* (fixed list) |
+| `PnlLine` | planning_sheet | `pnl_structure` | Line Code | PNL-{Line Code} |
 | `Tariff` | external | `tariff_notices` | Notice ID | TAR-{effective year}-{sequence} |
 | `Kpi` | vera_app | `kpi` | id | KPI-* from ontology/metrics.yaml |
 | `PlanningCycle` | vera_app | `planning_cycle` | id | native |
@@ -135,3 +140,4 @@ Tables (already ontology-shaped): `planning_cycle`, `scenario`, `plan_version`, 
 | Q11 | erp.mara | MATNR is zero-padded to 18 characters; component descriptions are upper case; model codes live in BISMT. | PR 3 |
 | Q12 | planning_sheet.sub_tier_suppliers | Tier-1 supplier names are retyped; tier-2 suppliers are not in the ERP and are matched to the business registry by name and country. | PR 4 |
 | Q13 | external.business_registry | The only source of corporate parents: the three tier-2 suppliers owned by one group are visible only here. | PR 4 |
+| Q14 | external.retail_pos | Retailers report by their own location names and GTIN, not by Halvern account number or model code. | PR 4 |

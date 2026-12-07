@@ -187,11 +187,65 @@ def render_sources() -> str:
     return "\n".join(out)
 
 
+TRANSFORMS = REPO_ROOT / "transforms"
+MAPPINGS_DOC = REPO_ROOT / "docs" / "mappings.md"
+MACRO_SOURCES = {
+    "customer_xref": ["erp__kna1", "crm__account"],
+    "registry_master": ["external__business_registry", "erp__lfa1"],
+    "shipment_master": ["erp__inbound_shipments", "erp__shipment_items", "erp__po_open"],
+    "tariff_master": ["external__tariff_notices"],
+}
+
+
+def _silver_refs(sql: str) -> list[str]:
+    import re
+    refs = set(re.findall(r"silver\.(\w+)", sql))
+    for macro, tables in MACRO_SOURCES.items():
+        if f"{macro}()" in sql:
+            refs |= set(tables)
+    return sorted(refs)
+
+
+def render_mappings() -> str:
+    """Source-to-target lineage: which silver tables each gold table is built from."""
+    onto = load_ontology()
+    app_tables = set(yaml.safe_load(SOURCES.read_text())["systems"]["vera_app"]["tables"])
+    out: list[str] = []
+    w = out.append
+    w("# Source-to-target mappings")
+    w("")
+    w("> Generated from `transforms/` by `python -m vera_ekg.gen_docs`. Do not edit by hand.")
+    w("")
+    w("Each gold table (one per ontology class) is built by `transforms/gold/<table>.sql` from silver tables, "
+      "which are built by `transforms/silver/<system>/<table>.sql` from bronze. Master ID rules and exact-key "
+      "cross-references are shared macros in `transforms/gold/_macros.sql`.")
+    w("")
+    for d in DOMAIN_ORDER:
+        classes = sorted(onto.by_domain(d), key=lambda c: c.table_name)
+        w(f"## {DOMAIN_TITLES[d]}")
+        w("")
+        w("| Gold table | Built from | Method |")
+        w("|---|---|---|")
+        for c in classes:
+            f = TRANSFORMS / "gold" / f"{c.table_name}.sql"
+            if f.exists():
+                refs = ", ".join(f"`{r}`" for r in _silver_refs(f.read_text()))
+                method = f"SQL ([{f.name}](../transforms/gold/{f.name}))"
+            elif c.table_name in app_tables:
+                refs, method = f"`vera_app__{c.table_name}`", "Vera app, passed through"
+            else:
+                refs, method = "-", "Pending: needs entity resolution (PR 4)"
+            w(f"| `{c.table_name}` | {refs} | {method} |")
+        w("")
+    return "\n".join(out)
+
+
 def main() -> None:
     DOCS.parent.mkdir(parents=True, exist_ok=True)
     DOCS.write_text(render())
     SOURCES_DOC.write_text(render_sources())
-    print(f"wrote {DOCS.relative_to(REPO_ROOT)} and {SOURCES_DOC.relative_to(REPO_ROOT)}")
+    MAPPINGS_DOC.write_text(render_mappings())
+    print(f"wrote {DOCS.relative_to(REPO_ROOT)}, {SOURCES_DOC.relative_to(REPO_ROOT)} and {MAPPINGS_DOC.relative_to(REPO_ROOT)}")
 
 
 if __name__ == "__main__":

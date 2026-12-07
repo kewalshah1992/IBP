@@ -24,7 +24,7 @@ import pandas as pd
 
 from . import catalog as cat
 from .calendar import WEEK_BY_ID, WEEKS
-from .context import Context
+from .context import Context, sfdc_id
 
 PLAN_TABLES_FROM_APP = [
     "planning_cycle", "scenario", "plan_version", "run", "assumption", "gap", "decision", "decision_option", "person",
@@ -37,11 +37,6 @@ PLAN_TABLES_FROM_APP = [
 ]
 APP_LIVE_CYCLES = ("FY26M11", "FY26M12")
 
-
-def sfdc_id(prefix: str, n: int) -> str:
-    """Salesforce-style 18-character ID (fictional)."""
-    h = hashlib.sha1(f"{prefix}{n}".encode()).hexdigest().upper()
-    return f"{prefix}{h[:12]}{n % 1000:03d}"[:18].ljust(18, "A")
 
 
 def tax_id(key: str) -> str:
@@ -102,7 +97,8 @@ def render(ctx: Context) -> dict[str, dict[str, pd.DataFrame]]:
         status = {"pre_launch": "Z1", "phase_out": "Z3"}.get(r.get("lifecycle_stage") or "", "")
         mara.append(dict(MATNR=matnr[r["id"]], MAKTX=r["name"] if mtart == "FERT" else r["name"].upper(), MTART=mtart,
                          MATKL=matkl, MEINS=r["uom_code"], BRGEW=r.get("unit_weight_kg"), GEWEI="KG",
-                         EAN11=r.get("gtin") or "", BISMT=code, MSTAE=status,
+                         EAN11=r.get("gtin") or "", BISMT=code, MSTAE=status, ZZ_LIFECYCLE=r.get("lifecycle_stage") or "",
+                         ZZ_LAUNCH_DATE=r.get("launch_date"), ZZ_PHASE_OUT_DATE=r.get("phase_out_date"),
                          ERSDA=WEEKS[0].start - timedelta(days=int(rng.integers(30, 2000))), LVORM=""))
     erp["mara"] = pd.DataFrame(mara)
     erp["t023"] = pd.DataFrame([
@@ -112,11 +108,11 @@ def render(ctx: Context) -> dict[str, dict[str, pd.DataFrame]]:
         dict(MATKL="SEMI", WGBEZ="Subassemblies", ZZ_FAMILY="", ZZ_CATEGORY=""),
         dict(MATKL="COMP", WGBEZ="Purchased components", ZZ_FAMILY="", ZZ_CATEGORY=""),
         dict(MATKL="RAW", WGBEZ="Raw materials", ZZ_FAMILY="", ZZ_CATEGORY="")])
-    sites = {code: (name, stype, city, reg, cc) for code, name, stype, city, reg, cc, _la, _lo in cat.SITES}
+    sites = {code: (name, stype, city, reg, cc, la, lo) for code, name, stype, city, reg, cc, la, lo in cat.SITES}
     erp["t001w"] = pd.DataFrame([dict(WERKS=c, NAME1=n, ORT01=city, REGIO=reg.split("-")[-1], LAND1=cc,
                                       ZZ_SITE_TYPE={"plant": "PLANT", "distribution_center": "DC",
-                                                    "contract_manufacturer": "SUBCON"}[st])
-                                 for c, (n, st, city, reg, cc) in sites.items() if st != "port"])
+                                                    "contract_manufacturer": "SUBCON"}[st], ZZ_LATITUDE=la, ZZ_LONGITUDE=lo)
+                                 for c, (n, st, city, reg, cc, la, lo) in sites.items() if st != "port"])
     pol = t["inventory_policy"]
     erp["marc"] = pd.DataFrame([dict(MATNR=matnr[r.item_id], WERKS=site_code(r.site_id),
                                      BESKZ="E" if items[code_of[r.item_id]]["item_type"] in ("finished_good", "subassembly") else "F",
@@ -130,14 +126,16 @@ def render(ctx: Context) -> dict[str, dict[str, pd.DataFrame]]:
             continue
         reg = s["region"]
         tax = tax_id(key)
+        port = s.get("port") or ""
+        zterm = f"N{s['terms']:03d}"
         lfa1.append(dict(LIFNR=lifnr_of[s["id"]], NAME1=s["name"], LAND1=s["country"], ORT01="", REGIO=reg.split("-")[-1],
-                         STCD1=tax, KONZS="", ERDAT=WEEKS[0].start - timedelta(days=900), LOEVM=""))
+                         STCD1=tax, KONZS="", ZTERM=zterm, ZZ_ENTRY_PORT=port, ERDAT=WEEKS[0].start - timedelta(days=900), LOEVM=""))
         if key in cat.ERP_DUPLICATE_VENDORS:
             dup = str(s["lifnr"] + 200).zfill(10)
             dup_lifnr[key] = dup
             lfa1.append(dict(LIFNR=dup, NAME1=cat.ERP_DUPLICATE_VENDORS[key][0], LAND1=s["country"], ORT01="",
-                             REGIO=reg.split("-")[-1], STCD1=tax if key != "aquapump" else "", KONZS="",
-                             ERDAT=WEEKS[30].start, LOEVM=""))
+                             REGIO=reg.split("-")[-1], STCD1=tax if key != "aquapump" else "", KONZS="", ZTERM=zterm,
+                             ZZ_ENTRY_PORT=port, ERDAT=WEEKS[30].start, LOEVM=""))
     erp["lfa1"] = pd.DataFrame(lfa1)
 
     pir = []
@@ -175,12 +173,15 @@ def render(ctx: Context) -> dict[str, dict[str, pd.DataFrame]]:
     # customers: ERP knows every account; the CRM cross-reference is missing for some
     sf_id = {}
     kna1 = []
+    served = {r.source_id: (site_code(r.target_id), int(r.lead_time_days)) for r in t["served_by"].itertuples()}
     for i, (cid, c) in enumerate(cust_by_id.items()):
         sf_id[cid] = sfdc_id("001", c["kunnr"])
         parent = c.get("parent_key")
         ktokd = "0002" if parent else "0001"
         missing_xref = c["customer_type"] in ("dealer", "builder") and i % 4 == 0
+        sb = served.get(cid)
         kna1.append(dict(KUNNR=kunnr_of[cid], NAME1=c["name"].upper() if c["customer_type"] == "dealer" else c["name"],
+                         ZZ_DELIVERING_PLANT=sb[0] if sb else "", ZZ_LEAD_DAYS=sb[1] if sb else None,
                          ORT01=c.get("city") or "", REGIO=c.get("state") or "", LAND1="US", KTOKD=ktokd, VTWEG=c["vtweg"],
                          ZZ_SFDC_ID="" if missing_xref else sf_id[cid]))
     erp["kna1"] = pd.DataFrame(kna1)
@@ -254,6 +255,9 @@ def render(ctx: Context) -> dict[str, dict[str, pd.DataFrame]]:
     erp["fiscal_calendar"] = pd.DataFrame([dict(FISCAL_YEAR=w.fiscal_year, PERIOD=w.month, WEEK=w.week, WEEK_START=w.start,
                                                 WEEK_END=w.end) for w in WEEKS])
     con = t["contract"].merge(t["contract_with"], left_on="id", right_on="source_id")
+    erp["t006a"] = pd.DataFrame(dict(MSEHI=t["unit_of_measure"].code, MSEHL=t["unit_of_measure"].description))
+    uc = t["uom_conversion"]
+    erp["marm"] = pd.DataFrame(dict(MATNR=uc.item_id.map(matnr), MEINH=uc.from_uom, UMREZ=uc.factor, UMREN=1.0, MEINS=uc.to_uom))
     erp["contracts"] = pd.DataFrame(dict(EBELN=con.id.str.replace("CON-", ""), LIFNR=con.target_id.map(lifnr_of),
                                          KDATB=con.valid_from, KDATE=con.valid_to, WAERS=con.currency_code, INCO1=con.incoterm,
                                          ZZ_PRICE_BASIS=con.price_basis))
@@ -286,7 +290,7 @@ def render(ctx: Context) -> dict[str, dict[str, pd.DataFrame]]:
                                          IsActive=r.get("lifecycle_stage") != "pre_launch")
                                     for code, r in items.items() if r["item_type"] == "finished_good"])
     promo = t["promotion"].merge(t["promotion_with"], left_on="id", right_on="source_id")
-    pid = {p: sfdc_id("a0P", i) for i, p in enumerate(promo.id, start=1)}
+    pid = {p: p.replace("PROMO-", "") for p in promo.id}
     crm["promotion__c"] = pd.DataFrame(dict(Id=promo.id.map(pid), Name=promo.name, Account__c=promo.target_id.map(sf_id),
                                             Start_Date__c=[week_start(w) for w in promo.start_week],
                                             End_Date__c=[week_ending(w) for w in promo.end_week], Promo_Type__c="Holiday Event",
@@ -342,6 +346,14 @@ def render(ctx: Context) -> dict[str, dict[str, pd.DataFrame]]:
         "Tier 1 Supplier": name_variant(sup[t1]["name"], j), "Tier 2 Supplier": name, "Tier 2 Country": cc, "Part Number": code,
         "Source": "supplier disclosure"} for j, (key, name, cc, _r, feeds) in enumerate(cat.TIER2_SUPPLIERS) for t1, code in feeds])
     mo = t["made_of"]
+    tr = t["cannibalizes"]
+    sheet["product_transitions"] = pd.DataFrame({"Old Model": tr.target_id.map(code_of), "New Model": tr.source_id.map(code_of),
+                                                 "Transition Start": [d.strftime("%m/%d/%Y") for d in tr.valid_from],
+                                                 "Transfer Rate": tr.transfer_rate})
+    sheet["pnl_structure"] = pd.DataFrame([{"Line Code": i.replace("PNL-", ""), "Line": n, "Type": tp, "Sign": sg,
+                                            "Subtotal": "Y" if sub else "N", "Sort": o,
+                                            "Parent Line Code": p.replace("PNL-", "") if p else None}
+                                           for i, n, tp, sg, sub, o, p, _gl in cat.PNL_LINES])
     sheet["material_commodity_content"] = pd.DataFrame({"Part Number": mo.source_id.map(code_of), "Commodity Code": mo.target_id,
                                                         "kg per Unit": mo.kg_per_unit})
 
@@ -355,12 +367,14 @@ def render(ctx: Context) -> dict[str, dict[str, pd.DataFrame]]:
                                            "Rate Pct": 25.0, "Effective Date": WEEK_BY_ID["FY27-W27"].start,
                                            "Reference": "Trade notice 2026-118 (fictional)"}])
     reg_rows = []
+    risk = t["supplier"].set_index("id")["risk_score"].dropna().to_dict()
     parent_of = {c: p for p, _n, _cc, _r, children in cat.PARENTS for c in children}
     for key, s in sup.items():
         if "duns" not in s:
             continue
         p = parent_of.get(key)
         reg_rows.append({"Registry ID": s["duns"], "Legal Name": s["name"].upper() if s.get("tier") == 2 else s["name"],
+                         "Risk Score": risk.get(s["id"]), "Geo Code": s["region"].replace("REG-", ""),
                          "Country": s["country"], "Parent Registry ID": sup[p]["duns"] if p else None,
                          "Ultimate Parent Registry ID": sup[p]["duns"] if p else s["duns"],
                          "Tax ID": tax_id(key) if s.get("tier") == 1 else None})
@@ -374,6 +388,12 @@ def render(ctx: Context) -> dict[str, dict[str, pd.DataFrame]]:
     ext["commodity_prices"] = pd.DataFrame(cp)
     ext["commodities"] = pd.DataFrame([{"Commodity Code": c, "Commodity": n, "Group": g, "HS Prefix": h}
                                        for c, n, g, h, _u in cat.COMMODITIES])
+    pos_t = t["pos_sellout"]
+    gtin = {r["id"]: r.get("gtin") for r in items.values()}
+    retailer = {cid: ctx.customer_by_key[c["parent_key"]]["name"] for cid, c in cust_by_id.items() if c.get("parent_key")}
+    ext["retail_pos"] = pd.DataFrame({"Retailer": pos_t.customer_id.map(retailer), "Location": pos_t.customer_id.map(sheet_name),
+                                      "GTIN": pos_t.item_id.map(gtin), "Week Ending": [week_ending(w) for w in pos_t.fiscal_week],
+                                      "Units Sold": pos_t.units_sold, "Store On Hand": pos_t.store_inventory})
     ext["geo_reference"] = pd.DataFrame([{"Geo Code": r.replace("REG-", ""), "Name": n, "Type": tp, "Country": cc,
                                           "Parent Geo Code": p.replace("REG-", "") if p else None}
                                          for r, n, tp, cc, p in cat.REGIONS])
