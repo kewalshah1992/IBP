@@ -40,6 +40,7 @@ All eight phases of the prototype are done. On the mock data:
 
 | Document | For | Kind |
 |---|---|---|
+| [`docs/demo.md`](docs/demo.md) | Starting and presenting the click-through demo, with a talk track | Hand-written |
 | [`docs/playbook-simple.md`](docs/playbook-simple.md) | The playbook in plain language, for non-engineers | Hand-written |
 | [`docs/playbook.md`](docs/playbook.md) | Doing this for a real client, PR by PR | Hand-written |
 | [`docs/runbook.md`](docs/runbook.md) | Running the graph each planning cycle, and what to do when a step fails | Hand-written |
@@ -61,6 +62,7 @@ Requires Python 3.11+ and [uv](https://docs.astral.sh/uv/).
 make setup      # create .venv and install
 make build      # data, lakehouse, graph and validation, stopping at the first failure (about a minute)
 make tour       # a short tour of the access layer
+make demo       # the click-through demo in your browser (see docs/demo.md)
 make test       # the test suite (about 70 seconds)
 ```
 
@@ -209,6 +211,14 @@ ekg.explain_change("KPI-GM-PCT", "PV-FY26M11-POR-FIN", "PV-FY26M12-CONS-FIN", wh
 Start with [`docs/ontology.md`](docs/ontology.md): a domain map, then every node
 type, edge type, fact table and metric, plus the competency questions. For column-level
 detail, see [`docs/data_dictionary.md`](docs/data_dictionary.md).
+
+## The demo
+
+`make demo` (on Windows: `.venv\Scripts\python -m vera_ekg.demo`) opens a click-through demo in your browser.
+It has three stories: a port strike traced from the port to the dollars at risk; a part that looks dual-sourced but
+isn't, plus a hidden parent company; and why next quarter's margin changed, with the decisions behind it. Every
+number is computed live from the graph and shows its source, and a role switch shows what each persona can see.
+It runs locally with no internet and no AI key. [`docs/demo.md`](docs/demo.md) has a 10-minute talk track.
 
 ## Moving to Google Cloud
 
