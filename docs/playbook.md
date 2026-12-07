@@ -626,6 +626,37 @@ the client's sandbox.
 
 ---
 
+## The Vera IBP app
+
+`docs/app.md` describes a small web app over the access layer, so business users
+can see the graph the way they would use it: sign in as a person, see the
+cycle's KPIs and alerts, open the insights their role can answer, explore any
+record and its connections, and compare plans. It adds no new data path: every
+screen calls `vera_ekg.access` with the signed-in persona, so access rules are
+enforced in one place.
+
+### Steps for a client
+
+1. **Name real people for each persona** in `spec/access_policy.yaml`, and list
+   which personas own each competency question (`roles:` in
+   `spec/competency_questions.yaml`). A test fails if a role can't see a
+   question it owns.
+2. **Hide, don't grey out.** An insight is shown only when every domain its
+   question uses is visible to the role, and the API refuses it otherwise.
+   Check the list per role with the client's data owners before showing it.
+3. **Write each headline with the business.** The one-line answer on every
+   insight is the part people read; agree the wording and the figures shown.
+
+### Lessons from building the prototype
+
+- A click-through demo was the wrong shape: people asked "what would I see on
+  Monday?" The rebuilt app starts from a named person and their home page.
+- Several questions were first hidden from the very roles that ask them,
+  because metric definitions live in another domain. Record question owners
+  explicitly and test them.
+
+---
+
 ## After the prototype
 
 The prototype proves the approach on mock data. The next steps toward the

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vera IBP</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%232563eb%22/%3E%3Cpath d=%22M9 10l7 13 7-13%22 stroke=%22white%22 stroke-width=%223.2%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <!-- sign-in -->
+  <section id="signin" class="signin" hidden>
+    <div class="signin-card">
+      <div class="logo big"><span class="mark">V</span><span><strong>Vera IBP</strong><small>Integrated business planning</small></span></div>
+      <h1>Sign in</h1>
+      <p class="muted">Halvern Home Appliances · choose your account</p>
+      <div id="people" class="people"></div>
+      <p class="fine">Prototype: each account is a role in the access policy. In production, sign-in comes from your company's identity provider.</p>
+    </div>
+  </section>
+
+  <!-- app shell -->
+  <div id="shell" class="shell" hidden>
+    <aside class="sidebar">
+      <a class="logo" href="#/home"><span class="mark">V</span><span><strong>Vera IBP</strong><small>Halvern Home Appliances</small></span></a>
+      <nav id="nav"></nav>
+      <div class="me" id="me"></div>
+    </aside>
+    <div class="main">
+      <header class="topbar">
+        <div class="cycle" id="cycle"></div>
+        <div class="search">
+          <input id="search" type="search" placeholder="Search suppliers, parts, customers, plans…" autocomplete="off">
+          <div id="search-results" class="search-results" hidden></div>
+        </div>
+      </header>
+      <div id="view" class="view"></div>
+    </div>
+  </div>
+
+  <script src="/static/vendor/cytoscape.min.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>

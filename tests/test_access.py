@@ -132,7 +132,8 @@ def test_personas_see_only_their_domains(built):
         sales.get_entity("SUP-100001")
     with pytest.raises(AccessDenied):
         sales.get_metrics("KPI-EBITDA", where={"plan_version_id": "BUDGET"})
-    assert {m["id"] for m in sales.list_metrics()} == {"KPI-FCST-ACC", "KPI-FCST-BIAS", "KPI-FILL-RATE", "KPI-OTIF"}
+    assert {m["id"] for m in sales.list_metrics()} == {"KPI-FCST-ACC", "KPI-FCST-BIAS", "KPI-FILL-RATE", "KPI-OTIF",
+                                                       "KPI-INV-DAYS", "KPI-CAP-UTIL", "KPI-PREMIUM-FREIGHT"}
     assert all(m["label"] != "Supplier" for m in sales.find_entity("lumen controls")["matches"])
     assert "Supplier" not in sales.traverse("ITM-30000001", hops=2)["counts"]
 
@@ -156,3 +157,17 @@ def test_tool_calls_return_data_or_a_readable_error(ekg):
     assert "error" in call(ekg, "get_metrics", {"metric_id": "KPI-OTIF"})
     assert "error" in call(ekg, "traverse", {"start": "x"})
     assert "error" in call(ekg, "drop_table", {})
+
+
+def test_every_role_can_see_the_questions_it_owns():
+    from vera_ekg.ontology import load_ontology
+    domain = {c.name: c.domain for c in load_ontology().classes.values()}
+    policy = yaml.safe_load((REPO_ROOT / "spec" / "access_policy.yaml").read_text(encoding="utf-8"))["personas"]
+    questions = yaml.safe_load((REPO_ROOT / "spec" / "competency_questions.yaml").read_text(encoding="utf-8"))["questions"]
+    for q in questions:
+        assert q["roles"], q["id"]
+        needed = {domain[u] for u in q["uses"]}
+        for role in q["roles"]:
+            granted = policy[role]["domains"]
+            assert granted == "all" or needed <= set(granted), f"{role} can't see all of {q['id']}: {needed - set(granted)}"
+
