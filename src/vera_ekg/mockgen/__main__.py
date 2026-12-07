@@ -57,9 +57,9 @@ def generate(out_dir: Path) -> dict:
         df.to_parquet(truth / f"{name}.parquet", index=False)
         manifest["truth"][name] = dict(rows=len(df), fingerprint=_fingerprint(df))
     ak = to_jsonable(answer_key(ctx))
-    (truth / "answer_key.json").write_text(json.dumps(ak, indent=2, default=str))
+    (truth / "answer_key.json").write_text(json.dumps(ak, indent=2, default=str), encoding="utf-8")
     manifest["seconds"] = round(time.time() - t0, 1)
-    (out_dir / "manifest.json").write_text(json.dumps(manifest, indent=2))
+    (out_dir / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     return manifest
 
 

@@ -55,7 +55,7 @@ def test_every_node_is_reachable_by_an_edge():
 
 
 def test_metrics_registry_ids_unique_and_complete():
-    metrics = yaml.safe_load((REPO_ROOT / "ontology" / "metrics.yaml").read_text())["metrics"]
+    metrics = yaml.safe_load((REPO_ROOT / "ontology" / "metrics.yaml").read_text(encoding="utf-8"))["metrics"]
     ids = [m["id"] for m in metrics]
     assert len(ids) == len(set(ids))
     for m in metrics:
@@ -64,7 +64,7 @@ def test_metrics_registry_ids_unique_and_complete():
 
 
 def test_competency_questions_reference_real_classes():
-    cqs = yaml.safe_load((REPO_ROOT / "spec" / "competency_questions.yaml").read_text())["questions"]
+    cqs = yaml.safe_load((REPO_ROOT / "spec" / "competency_questions.yaml").read_text(encoding="utf-8"))["questions"]
     assert len(cqs) >= 12
     for q in cqs:
         for cls in q["uses"]:

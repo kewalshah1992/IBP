@@ -14,7 +14,7 @@ from vera_ekg.ontology import load_ontology
 
 
 def test_bronze_lands_every_source_row(built):
-    manifest = json.loads((built["data"] / "manifest.json").read_text())
+    manifest = json.loads((built["data"] / "manifest.json").read_text(encoding="utf-8"))
     expected = {k.replace("/", "__"): v["rows"] for k, v in manifest["raw"].items()}
     assert built["summary"]["bronze"] == expected
 

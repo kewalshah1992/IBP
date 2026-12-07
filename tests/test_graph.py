@@ -15,7 +15,7 @@ from vera_ekg.ontology import REPO_ROOT, load_ontology
 def test_generated_files_are_up_to_date():
     files = render_all()
     files[REPO_ROOT / "docs" / "graph.md"] = render_graph_doc()
-    stale = [str(p.relative_to(REPO_ROOT)) for p, text in files.items() if not p.exists() or p.read_text() != text]
+    stale = [str(p.relative_to(REPO_ROOT)) for p, text in files.items() if not p.exists() or p.read_text(encoding="utf-8") != text]
     assert stale == [], f"run `make graph`: {stale}"
 
 

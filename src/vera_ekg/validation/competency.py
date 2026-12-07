@@ -42,13 +42,13 @@ def _plain(v):
 
 
 def run_question(con: duckdb.DuckDBPyConnection, path: Path) -> dict:
-    cur = con.execute(path.read_text())
+    cur = con.execute(path.read_text(encoding="utf-8"))
     row = cur.fetchone()
     return {d[0]: _plain(v) for d, v in zip(cur.description, row)}
 
 
 def run_all(con: duckdb.DuckDBPyConnection) -> dict[str, dict | Exception]:
-    con.execute(MACROS.read_text())
+    con.execute(MACROS.read_text(encoding="utf-8"))
     out: dict[str, dict | Exception] = {}
     for p in sorted(QUERIES.glob("CQ*.sql")):
         try:
@@ -84,7 +84,7 @@ def differences(expected, actual, path: str = "", ordered: bool = False) -> list
 
 
 def validate(con: duckdb.DuckDBPyConnection, answer_key: dict) -> dict[str, dict]:
-    questions = {q["id"]: q for q in yaml.safe_load((REPO_ROOT / "spec" / "competency_questions.yaml").read_text())["questions"]}
+    questions = {q["id"]: q for q in yaml.safe_load((REPO_ROOT / "spec" / "competency_questions.yaml").read_text(encoding="utf-8"))["questions"]}
     results = {}
     for cq, actual in run_all(con).items():
         skip = NOT_ANSWERS.get(cq, {})

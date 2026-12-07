@@ -14,7 +14,7 @@ from vera_ekg.access.ekg import EKG
 from vera_ekg.access.tools import TOOLS, call
 from vera_ekg.ontology import REPO_ROOT
 
-METRICS = yaml.safe_load((REPO_ROOT / "ontology" / "metrics.yaml").read_text())["metrics"]
+METRICS = yaml.safe_load((REPO_ROOT / "ontology" / "metrics.yaml").read_text(encoding="utf-8"))["metrics"]
 Q1 = ["FY27-M01", "FY27-M02", "FY27-M03"]
 
 
@@ -25,7 +25,7 @@ def ekg(built):
 
 @pytest.fixture(scope="module")
 def key(built):
-    return json.loads((built["data"] / "truth" / "answer_key.json").read_text())
+    return json.loads((built["data"] / "truth" / "answer_key.json").read_text(encoding="utf-8"))
 
 
 # ------------------------------------------------------------------ entities

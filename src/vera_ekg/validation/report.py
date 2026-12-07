@@ -36,6 +36,6 @@ def write_report(competency: dict[str, dict], quality: list[dict], out: Path = R
             lines += ["", f"### {title}", "", "| Check | Table or rule | Detail | Rows | Examples |", "|---|---|---|---|---|"]
             lines += [f"| {q['kind']} | {q['table']} | {q['detail']} | {q['failures']} | {q.get('examples', '')} |" for q in rows]
     path = out / "validation.md"
-    path.write_text("\n".join(lines) + "\n")
-    (out / "validation.json").write_text(json.dumps(dict(competency=competency, quality=quality), indent=2, default=str))
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    (out / "validation.json").write_text(json.dumps(dict(competency=competency, quality=quality), indent=2, default=str), encoding="utf-8")
     return path

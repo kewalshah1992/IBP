@@ -21,7 +21,7 @@ HAND_WRITTEN = [REPO_ROOT / "README.md"] + [REPO_ROOT / "docs" / f for f in ("pl
 
 @pytest.mark.parametrize("path", list(GENERATED), ids=lambda p: p.name)
 def test_generated_docs_are_up_to_date(path):
-    assert path.read_text() == GENERATED[path](), f"run `make docs`: {path.relative_to(REPO_ROOT)} is stale"
+    assert path.read_text(encoding="utf-8") == GENERATED[path](), f"run `make docs`: {path.relative_to(REPO_ROOT)} is stale"
 
 
 def _paths(text: str) -> set[str]:
@@ -37,7 +37,7 @@ def _paths(text: str) -> set[str]:
 
 @pytest.mark.parametrize("doc", HAND_WRITTEN, ids=lambda p: p.name)
 def test_hand_written_docs_point_at_files_that_exist(doc):
-    missing = [p for p in sorted(_paths(doc.read_text()))
+    missing = [p for p in sorted(_paths(doc.read_text(encoding="utf-8")))
                if not (REPO_ROOT / p).exists() and not (doc.parent / p).exists()]
     assert missing == []
 

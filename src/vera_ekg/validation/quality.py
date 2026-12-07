@@ -47,7 +47,7 @@ def generated_checks(con: duckdb.DuckDBPyConnection) -> list[dict]:
 
 
 def rule_checks(con: duckdb.DuckDBPyConnection) -> list[dict]:
-    rules = yaml.safe_load(RULES.read_text())["rules"]
+    rules = yaml.safe_load(RULES.read_text(encoding="utf-8"))["rules"]
     out = []
     for r in rules:
         rows = con.execute(r["sql"]).fetchall()

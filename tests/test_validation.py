@@ -14,7 +14,7 @@ from vera_ekg.ontology import REPO_ROOT
 from vera_ekg.validation.competency import QUERIES, differences, run_all, validate
 from vera_ekg.validation.quality import run_quality
 
-QUESTIONS = [q["id"] for q in yaml.safe_load((REPO_ROOT / "spec" / "competency_questions.yaml").read_text())["questions"]]
+QUESTIONS = [q["id"] for q in yaml.safe_load((REPO_ROOT / "spec" / "competency_questions.yaml").read_text(encoding="utf-8"))["questions"]]
 
 
 def fresh(built):
@@ -25,7 +25,7 @@ def fresh(built):
 
 @pytest.fixture(scope="module")
 def key(built):
-    return json.loads((built["data"] / "truth" / "answer_key.json").read_text())
+    return json.loads((built["data"] / "truth" / "answer_key.json").read_text(encoding="utf-8"))
 
 
 @pytest.fixture(scope="module")

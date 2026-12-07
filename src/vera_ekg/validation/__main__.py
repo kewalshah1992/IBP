@@ -20,7 +20,7 @@ def main() -> int:
     cat = get_catalog()
     con = connect(cat)
     expose(con, cat, "silver")
-    key = json.loads((REPO_ROOT / "data" / "truth" / "answer_key.json").read_text())
+    key = json.loads((REPO_ROOT / "data" / "truth" / "answer_key.json").read_text(encoding="utf-8"))
     competency = validate(con, key)
     quality = run_quality(con)
     path = write_report(competency, quality)

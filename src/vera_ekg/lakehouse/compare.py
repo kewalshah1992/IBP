@@ -77,7 +77,7 @@ def compare(cat: SqlCatalog, truth_dir: Path = TRUTH) -> dict:
 
 def write_report(results: dict, out: Path = REPORTS) -> Path:
     out.mkdir(parents=True, exist_ok=True)
-    (out / "gold_vs_truth.json").write_text(json.dumps(results, indent=2))
+    (out / "gold_vs_truth.json").write_text(json.dumps(results, indent=2), encoding="utf-8")
     match = [k for k, v in results.items() if v["status"] == "match"]
     lines = ["# Gold vs truth", "",
              f"{len(match)} of {len(results)} gold tables match the truth exactly.", "",
@@ -88,7 +88,7 @@ def write_report(results: dict, out: Path = REPORTS) -> Path:
         lines.append(f"| `{k}` | {v['truth_rows']} | {v['gold_rows']} | {v['exact_rows']} | {v['keys_missing']} | "
                      f"{v['keys_extra']} | {status} |")
     path = out / "gold_vs_truth.md"
-    path.write_text("\n".join(lines) + "\n")
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return path
 
 
@@ -119,6 +119,6 @@ def write_master_data_report(mdm: dict, conformance: list[dict], out: Path = REP
               f"{len(conformance)} references checked; {len(bad)} with unresolved values."]
     lines += [f"- `{f['table']}.{f['column']}` -> {f['references']}: {f['orphans']} unresolved, e.g. {f['examples']}" for f in bad]
     path = out / "master_data.md"
-    path.write_text("\n".join(lines) + "\n")
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return path
 

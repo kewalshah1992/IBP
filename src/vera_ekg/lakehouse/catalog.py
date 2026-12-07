@@ -8,8 +8,10 @@ On Google Cloud the same tables would be BigLake Iceberg tables in BigQuery.
 
 from __future__ import annotations
 
+import re
 import shutil
 from pathlib import Path
+from urllib.parse import unquote
 
 import duckdb
 import pyarrow as pa
@@ -20,6 +22,16 @@ from ..ontology import REPO_ROOT
 
 WAREHOUSE = REPO_ROOT / "warehouse"
 NAMESPACES = ("bronze", "silver", "gold")
+
+
+def _local_path(uri: str) -> str:
+    """A data file's location as a local path, on Linux, macOS and Windows ('file:///C:/x' -> 'C:/x')."""
+    path = uri.removeprefix("file://")
+    if re.match(r"^/[A-Za-z]:[/\\]", path):
+        path = path[1:]
+    if "%" in path and not Path(path).exists() and Path(unquote(path)).exists():
+        path = unquote(path)
+    return path
 
 
 def get_catalog(path: Path = WAREHOUSE, fresh: bool = False) -> SqlCatalog:
@@ -64,7 +76,7 @@ def data_files(tbl: Table, snapshot_id: int | None = None) -> list[str]:
     if tbl.current_snapshot() is None:
         return []
     scan = tbl.scan(snapshot_id=snapshot_id) if snapshot_id else tbl.scan()
-    return [t.file.file_path.replace("file://", "") for t in scan.plan_files()]
+    return [_local_path(t.file.file_path) for t in scan.plan_files()]
 
 
 def expose(con: duckdb.DuckDBPyConnection, cat: SqlCatalog, namespace: str, ref: str | None = None) -> list[str]:
