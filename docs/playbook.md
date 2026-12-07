@@ -467,7 +467,8 @@ parts.
   apart.
 - **Some rule failures are the rule's fault.** "Every approved decision has one
   chosen option" flagged two decisions that were assumption updates with no
-  options. The rule was narrowed with the business, not the data changed.
+  options. The rule was narrowed, not the data changed; with a client, agree
+  that kind of change with the rule's owner.
 - **The questions depend on entity resolution.** Putting the duplicate Lumen
   vendor back changes the answer to CQ01; the test suite proves it.
 
