@@ -155,9 +155,9 @@ def answer_key(ctx: Context) -> dict:
     ak["CQ12"] = dict(duplicate_vendors={ctx.supplier_by_key[k]["id"]: v[0] for k, v in cat.ERP_DUPLICATE_VENDORS.items()},
                       duplicate_crm_accounts={ctx.customer_by_key[[c["key"] for c in ctx.customer_by_key.values() if c["name"] == o][0]]["id"]: v
                                               for o, v in cat.CRM_DUPLICATE_ACCOUNTS},
-                      lead_time_conflicts=[dict(supplier=ctx.supplier_by_key[k]["id"], item=iid[c], sheet_days=d,
-                                                erp_days=[s["lead_time_days"] for s in ctx.supplies if s["supplier_key"] == k and s["code"] == c][0])
-                                           for k, c, d in cat.LEAD_TIME_CONFLICTS],
+                      lead_time_conflicts=[dict(supplier=ctx.supplier_by_key[k]["id"], item=iid[c], erp_days=erp, sheet_days=erp + d)
+                                           for k, c, d in cat.LEAD_TIME_CONFLICTS
+                                           for erp in [[s["lead_time_days"] for s in ctx.supplies if s["supplier_key"] == k and s["code"] == c][0]]],
                       uom_conflict=dict(item=iid["FAST-KIT"], supplier=ctx.supplier_by_key["allied"]["id"], order_unit="BOX", factor=10))
 
     # CQ13 value ledger

@@ -20,22 +20,8 @@ from ..ontology import REPO_ROOT, ClassDef, load_ontology
 TRUTH = REPO_ROOT / "data" / "truth"
 REPORTS = REPO_ROOT / "data" / "reports"
 
-# Tables that cannot match yet: they need entity resolution (PR 4). Each reason names the quirk.
-PENDING_ENTITY_RESOLUTION = {
-    "supplier": "Q01 duplicate vendor records stay separate; tier-2 status needs the sub-tier sheet (Q12)",
-    "supplies": "Q02 the main control board's quota is split across a duplicate vendor",
-    "po_to_supplier": "Q02 some Lumen purchase orders point at the duplicate vendor",
-    "supplier_owned_by": "Q01 a registry company maps to two duplicate vendor records",
-    "supplier_in_region": "Q01 duplicate vendors",
-    "ships_through": "Q01 duplicate vendors",
-    "shipment": "Q02 a shipment whose orders all sit on the duplicate Lumen vendor gets that vendor's number in its ID",
-    "shipment_carries": "Q02 follows the shipment IDs",
-    "shipment_via_port": "Q02 follows the shipment IDs",
-    "feeds": "Q12 tier-1 names in the sub-tier sheet are retyped; tier-2 names must be matched to the registry",
-    "customer": "Q03 accounts without a CRM cross-reference have no type, service level or payment terms",
-    "pos_sellout": "Q14 retailer location names must be matched to accounts",
-    "forecast_value": "Q05 sales inputs and legacy history are keyed by typed account names",
-}
+# Tables that are known not to match yet, with the reason. Each reason should name the quirk.
+PENDING_ENTITY_RESOLUTION: dict[str, str] = {}  # empty since PR 4; kept so later gaps are reported with a reason
 
 
 def key_columns(cls: ClassDef) -> list[str]:
@@ -104,3 +90,35 @@ def write_report(results: dict, out: Path = REPORTS) -> Path:
     path = out / "gold_vs_truth.md"
     path.write_text("\n".join(lines) + "\n")
     return path
+
+
+def write_master_data_report(mdm: dict, conformance: list[dict], out: Path = REPORTS) -> Path:
+    """What entity resolution did, what the steward decided, and what conformance found."""
+    out.mkdir(parents=True, exist_ok=True)
+    sx, cx = mdm["mdm__supplier_xref"], mdm["mdm__customer_xref"]
+    q, lt = mdm["mdm__review_queue"], mdm["mdm__lead_time_conflicts"]
+    lines = ["# Master data", ""]
+    lines += ["## Crosswalks", "", "| Entity | System | Method | Status | Records |", "|---|---|---|---|---|"]
+    for entity, df in (("supplier", sx), ("customer", cx)):
+        for (system, method, status), n in df.fillna({"method": "-"}).groupby(["system", "method", "status"]).size().items():
+            lines.append(f"| {entity} | {system} | {method} | {status} | {n} |")
+    merged = sx[(sx.system == "erp") & (sx.status != "survivor")]
+    lines += ["", "## Merged duplicate supplier records", "", "| Record | Name | Merged into | Method | Confidence |",
+              "|---|---|---|---|---|"]
+    lines += [f"| {r.source_key} | {r.source_name} | {r.master_id} | {r.method} | {r.confidence:.2f} |" for r in merged.itertuples()]
+    lines += ["", "## Review queue (below the auto-merge threshold)", "",
+              "| Entity | System | Source | Candidate | Method | Confidence | Decision | By |", "|---|---|---|---|---|---|---|---|"]
+    lines += [f"| {r.entity} | {r.system} | {r.source_name} | {r.candidate_name} ({r.candidate_master_id}) | {r.method} | "
+              f"{r.confidence:.2f} | {r.decision} | {r.decided_by or ''} |" for r in q.itertuples()]
+    unresolved = pd.concat([sx[sx.master_id.isna()], cx[cx.master_id.isna()]])
+    lines += ["", f"Unresolved records: {len(unresolved)}", "", "## Lead-time conflicts (sheet vs ERP)", "",
+              "| Supplier | Item | ERP days | Sheet days |", "|---|---|---|---|"]
+    lines += [f"| {r.supplier_id} | {r.item_id} | {r.erp_lead_time_days} | {r.sheet_lead_time_days} |" for r in lt.itertuples()]
+    bad = [f for f in conformance if f["orphans"]]
+    lines += ["", "## Shared-dimension conformance", "",
+              f"{len(conformance)} references checked; {len(bad)} with unresolved values."]
+    lines += [f"- `{f['table']}.{f['column']}` -> {f['references']}: {f['orphans']} unresolved, e.g. {f['examples']}" for f in bad]
+    path = out / "master_data.md"
+    path.write_text("\n".join(lines) + "\n")
+    return path
+

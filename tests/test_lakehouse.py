@@ -10,6 +10,7 @@ import pytest
 from vera_ekg.lakehouse.build import arrow_schema, build_all
 from vera_ekg.lakehouse.catalog import expose, get_catalog
 from vera_ekg.lakehouse.compare import PENDING_ENTITY_RESOLUTION, compare
+from vera_ekg.lakehouse.conformance import check
 from vera_ekg.mockgen.__main__ import generate
 from vera_ekg.ontology import load_ontology
 
@@ -45,20 +46,38 @@ def test_gold_schemas_come_from_the_ontology(built):
         assert tbl.schema().as_arrow().names == arrow_schema(cls).names, cls.table_name
 
 
-def test_gold_matches_truth_except_entity_resolution_cases(built):
+def test_gold_matches_truth_everywhere(built):
     results = built["results"]
     differs = {k for k, v in results.items() if v["status"] != "match"}
-    assert differs == set(PENDING_ENTITY_RESOLUTION), differs ^ set(PENDING_ENTITY_RESOLUTION)
-    assert sum(v["status"] == "match" for v in results.values()) >= 90
+    assert differs == set(PENDING_ENTITY_RESOLUTION) == set(), differs
 
 
-def test_duplicate_vendor_makes_the_board_look_dual_sourced(built):
+@pytest.fixture(scope="session")
+def gold(built):
     con = duckdb.connect()
     expose(con, built["cat"], "gold")
-    n = con.execute("""
-        SELECT count(DISTINCT s.source_id) FROM gold.supplies s JOIN gold.item i ON i.id = s.target_id
-        WHERE i.name ILIKE 'main control board'""").fetchone()[0]
-    assert n == 2  # until entity resolution merges the two vendor records in PR 4
+    return con
+
+
+def test_merged_vendor_shows_the_board_is_single_sourced(gold):
+    rows = gold.execute("""
+        SELECT s.source_id, s.share_pct FROM gold.supplies s JOIN gold.item i ON i.id = s.target_id
+        WHERE i.name ILIKE 'main control board'""").fetchall()
+    assert len(rows) == 1 and abs(rows[0][1] - 1.0) < 1e-9  # the two Lumen records were one company
+
+
+def test_every_reference_in_gold_resolves(gold):
+    findings = check(gold)
+    assert len(findings) > 150
+    assert [f for f in findings if f["orphans"]] == []
+
+
+def test_meridian_is_the_shared_parent_of_three_tier2_suppliers(gold):
+    n = gold.execute("""
+        SELECT count(*) FROM gold.supplier_owned_by o JOIN gold.supplier p ON p.id = o.target_id
+        JOIN gold.supplier c ON c.id = o.source_id
+        WHERE p.name ILIKE 'meridian%' AND c.tier = 2""").fetchone()[0]
+    assert n == 3
 
 
 def test_what_if_scenarios_live_on_their_own_branches(built):

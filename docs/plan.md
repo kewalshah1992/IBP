@@ -104,3 +104,16 @@ Each phase lands on the `feat/ekg-v1` branch for review.
    `docs/mappings.md` is generated from it.
 9. **Deterministic mock data.** A fixed seed, so every run produces the same
    data and the competency tests can assert exact answers.
+10. **Entity resolution in Python, gold in SQL.** Matching (normalized names,
+    abbreviations, fuzzy scores, union-find for duplicate groups) is easier to
+    write and test in Python, so `vera_ekg.resolution` writes crosswalk tables
+    to silver and the gold SQL joins them. The auto-merge threshold (0.97) is
+    read from the MDM policy in the Vera app; matches from 0.85 up to the
+    threshold wait for a data steward, whose decisions are kept in
+    `spec/steward_decisions.yaml` so a rebuild repeats them. Below 0.85 a record
+    stays unresolved and is reported. The crosswalks are tagged with the cycle
+    like the rest of silver.
+11. **Survivorship.** The oldest ERP vendor record survives a merge and keeps
+    its master ID; quotas on duplicate records add up under it. The ERP is the
+    system of record for customers; CRM accounts link by the cross-reference
+    first, then by name within the same state.

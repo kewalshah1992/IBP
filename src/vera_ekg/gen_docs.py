@@ -190,9 +190,11 @@ def render_sources() -> str:
 TRANSFORMS = REPO_ROOT / "transforms"
 MAPPINGS_DOC = REPO_ROOT / "docs" / "mappings.md"
 MACRO_SOURCES = {
-    "customer_xref": ["erp__kna1", "crm__account"],
-    "registry_master": ["external__business_registry", "erp__lfa1"],
-    "shipment_master": ["erp__inbound_shipments", "erp__shipment_items", "erp__po_open"],
+    "vendor_master": ["mdm__supplier_xref"],
+    "registry_master": ["mdm__supplier_xref"],
+    "crm_master": ["mdm__customer_xref"],
+    "customer_xref": ["erp__kna1", "crm__account", "mdm__customer_xref"],
+    "shipment_master": ["erp__inbound_shipments", "erp__shipment_items", "erp__po_open", "mdm__supplier_xref"],
     "tariff_master": ["external__tariff_notices"],
 }
 

@@ -36,9 +36,9 @@ Each gold table (one per ontology class) is built by `transforms/gold/<table>.sq
 
 | Gold table | Built from | Method |
 |---|---|---|
-| `channel` | `crm__account`, `erp__kna1` | SQL ([channel.sql](../transforms/gold/channel.sql)) |
-| `customer` | `crm__account`, `erp__kna1` | SQL ([customer.sql](../transforms/gold/customer.sql)) |
-| `customer_child_of` | `crm__account`, `erp__kna1` | SQL ([customer_child_of.sql](../transforms/gold/customer_child_of.sql)) |
+| `channel` | `crm__account`, `erp__kna1`, `mdm__customer_xref` | SQL ([channel.sql](../transforms/gold/channel.sql)) |
+| `customer` | `crm__account`, `erp__kna1`, `mdm__customer_xref` | SQL ([customer.sql](../transforms/gold/customer.sql)) |
+| `customer_child_of` | `crm__account`, `erp__kna1`, `mdm__customer_xref` | SQL ([customer_child_of.sql](../transforms/gold/customer_child_of.sql)) |
 | `customer_in_channel` | `erp__kna1` | SQL ([customer_in_channel.sql](../transforms/gold/customer_in_channel.sql)) |
 | `customer_in_region` | `erp__kna1` | SQL ([customer_in_region.sql](../transforms/gold/customer_in_region.sql)) |
 | `served_by` | `erp__kna1` | SQL ([served_by.sql](../transforms/gold/served_by.sql)) |
@@ -48,13 +48,13 @@ Each gold table (one per ontology class) is built by `transforms/gold/<table>.sq
 | Gold table | Built from | Method |
 |---|---|---|
 | `contract` | `erp__contracts`, `erp__lfa1` | SQL ([contract.sql](../transforms/gold/contract.sql)) |
-| `contract_with` | `erp__contracts` | SQL ([contract_with.sql](../transforms/gold/contract_with.sql)) |
-| `feeds` | - | Pending: needs entity resolution (PR 4) |
-| `ships_through` | `erp__lfa1` | SQL ([ships_through.sql](../transforms/gold/ships_through.sql)) |
-| `supplier` | `erp__lfa1`, `external__business_registry` | SQL ([supplier.sql](../transforms/gold/supplier.sql)) |
-| `supplier_in_region` | `erp__lfa1`, `external__business_registry` | SQL ([supplier_in_region.sql](../transforms/gold/supplier_in_region.sql)) |
-| `supplier_owned_by` | `erp__lfa1`, `external__business_registry` | SQL ([supplier_owned_by.sql](../transforms/gold/supplier_owned_by.sql)) |
-| `supplies` | `erp__contracts`, `erp__purchasing_info_record` | SQL ([supplies.sql](../transforms/gold/supplies.sql)) |
+| `contract_with` | `erp__contracts`, `mdm__supplier_xref` | SQL ([contract_with.sql](../transforms/gold/contract_with.sql)) |
+| `feeds` | `erp__mara`, `mdm__supplier_xref`, `planning_sheet__sub_tier_suppliers` | SQL ([feeds.sql](../transforms/gold/feeds.sql)) |
+| `ships_through` | `erp__lfa1`, `mdm__supplier_xref` | SQL ([ships_through.sql](../transforms/gold/ships_through.sql)) |
+| `supplier` | `erp__lfa1`, `external__business_registry`, `mdm__supplier_xref` | SQL ([supplier.sql](../transforms/gold/supplier.sql)) |
+| `supplier_in_region` | `erp__lfa1`, `external__business_registry`, `mdm__supplier_xref` | SQL ([supplier_in_region.sql](../transforms/gold/supplier_in_region.sql)) |
+| `supplier_owned_by` | `external__business_registry`, `mdm__supplier_xref` | SQL ([supplier_owned_by.sql](../transforms/gold/supplier_owned_by.sql)) |
+| `supplies` | `erp__contracts`, `erp__purchasing_info_record`, `mdm__supplier_xref` | SQL ([supplies.sql](../transforms/gold/supplies.sql)) |
 
 ## Time and shared reference data
 
@@ -71,15 +71,15 @@ Each gold table (one per ontology class) is built by `transforms/gold/<table>.sq
 | Gold table | Built from | Method |
 |---|---|---|
 | `demand_history` | `erp__sales_history` | SQL ([demand_history.sql](../transforms/gold/demand_history.sql)) |
-| `forecast_value` | `vera_app__forecast_value` | Vera app, passed through |
+| `forecast_value` | `erp__mara`, `mdm__customer_xref`, `planning_sheet__consensus_history`, `planning_sheet__sales_forecast_input`, `vera_app__forecast_value`, `vera_app__plan_version`, `vera_app__planning_cycle`, `vera_app__scenario`, `vera_app__scenario_in_cycle`, `vera_app__version_of_scenario` | SQL ([forecast_value.sql](../transforms/gold/forecast_value.sql)) |
 | `order_for_item` | `erp__sales_order_open` | SQL ([order_for_item.sql](../transforms/gold/order_for_item.sql)) |
 | `order_ships_from` | `erp__sales_order_open` | SQL ([order_ships_from.sql](../transforms/gold/order_ships_from.sql)) |
 | `ordered_by` | `erp__sales_order_open` | SQL ([ordered_by.sql](../transforms/gold/ordered_by.sql)) |
-| `pos_sellout` | - | Pending: needs entity resolution (PR 4) |
+| `pos_sellout` | `erp__mara`, `external__retail_pos`, `mdm__customer_xref` | SQL ([pos_sellout.sql](../transforms/gold/pos_sellout.sql)) |
 | `price_list_entry` | `erp__price_list` | SQL ([price_list_entry.sql](../transforms/gold/price_list_entry.sql)) |
 | `promotes_item` | `crm__product2`, `crm__promotion_product__c`, `erp__mara` | SQL ([promotes_item.sql](../transforms/gold/promotes_item.sql)) |
 | `promotion` | `crm__promotion__c`, `erp__fiscal_calendar` | SQL ([promotion.sql](../transforms/gold/promotion.sql)) |
-| `promotion_with` | `crm__account`, `crm__promotion__c`, `erp__kna1` | SQL ([promotion_with.sql](../transforms/gold/promotion_with.sql)) |
+| `promotion_with` | `crm__promotion__c`, `mdm__customer_xref` | SQL ([promotion_with.sql](../transforms/gold/promotion_with.sql)) |
 | `sales_order` | `erp__sales_order_open` | SQL ([sales_order.sql](../transforms/gold/sales_order.sql)) |
 
 ## Supply
@@ -91,11 +91,11 @@ Each gold table (one per ontology class) is built by `transforms/gold/<table>.sq
 | `inventory_snapshot` | `erp__stock_weekly` | SQL ([inventory_snapshot.sql](../transforms/gold/inventory_snapshot.sql)) |
 | `po_delivers_to` | `erp__po_open` | SQL ([po_delivers_to.sql](../transforms/gold/po_delivers_to.sql)) |
 | `po_for_item` | `erp__po_open` | SQL ([po_for_item.sql](../transforms/gold/po_for_item.sql)) |
-| `po_to_supplier` | `erp__po_open` | SQL ([po_to_supplier.sql](../transforms/gold/po_to_supplier.sql)) |
+| `po_to_supplier` | `erp__po_open`, `mdm__supplier_xref` | SQL ([po_to_supplier.sql](../transforms/gold/po_to_supplier.sql)) |
 | `purchase_order` | `erp__po_open` | SQL ([purchase_order.sql](../transforms/gold/purchase_order.sql)) |
-| `shipment` | `erp__inbound_shipments`, `erp__lfa1`, `erp__po_open`, `erp__shipment_items` | SQL ([shipment.sql](../transforms/gold/shipment.sql)) |
-| `shipment_carries` | `erp__inbound_shipments`, `erp__po_open`, `erp__shipment_items` | SQL ([shipment_carries.sql](../transforms/gold/shipment_carries.sql)) |
-| `shipment_via_port` | `erp__inbound_shipments`, `erp__po_open`, `erp__shipment_items` | SQL ([shipment_via_port.sql](../transforms/gold/shipment_via_port.sql)) |
+| `shipment` | `erp__inbound_shipments`, `erp__lfa1`, `erp__po_open`, `erp__shipment_items`, `mdm__supplier_xref` | SQL ([shipment.sql](../transforms/gold/shipment.sql)) |
+| `shipment_carries` | `erp__inbound_shipments`, `erp__po_open`, `erp__shipment_items`, `mdm__supplier_xref` | SQL ([shipment_carries.sql](../transforms/gold/shipment_carries.sql)) |
+| `shipment_via_port` | `erp__inbound_shipments`, `erp__po_open`, `erp__shipment_items`, `mdm__supplier_xref` | SQL ([shipment_via_port.sql](../transforms/gold/shipment_via_port.sql)) |
 | `supply_plan_value` | `vera_app__supply_plan_value` | Vera app, passed through |
 
 ## Finance
