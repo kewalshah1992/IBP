@@ -120,12 +120,14 @@ def render() -> str:
 
     w("## Metrics registry")
     w("")
-    w("Defined once in `ontology/metrics.yaml`; each metric becomes a `Kpi` node.")
+    w("Defined once in `ontology/metrics.yaml`; each metric becomes a `Kpi` node, and its SQL is what "
+      "`get_metrics` computes. A metric no source can compute yet says what data is missing.")
     w("")
-    w("| ID | Metric | Definition | Unit | Grain |")
-    w("|---|---|---|---|---|")
+    w("| ID | Metric | Definition | Unit | Grain | Computed |")
+    w("|---|---|---|---|---|---|")
     for m in metrics:
-        w(f"| `{m['id']}` | {m['name']} | {_cell(m['definition'])} | {m['unit']} | {m['grain']} |")
+        computed = "yes" if "sql" in m else f"no: {_cell(m.get('missing', ''))}"
+        w(f"| `{m['id']}` | {m['name']} | {_cell(m['definition'])} | {m['unit']} | {m['grain']} | {computed} |")
     w("")
 
     w("## Competency questions")

@@ -26,9 +26,9 @@ The design follows the *Agentic IBP — Product Plan (Draft v0.1)*:
 | 3 | Iceberg lakehouse (bronze/silver/gold, cycle tags, scenario branches, plan tags) | Done |
 | 4 | Entity resolution and shared dimensions | Done |
 | 5 | Graph layer: views and property graph DDL for DuckDB, DuckPGQ, BigQuery Graph and Spanner Graph | Done |
-| 6 | Validation: competency questions answered from the graph, data quality checks | **Done, in review** |
-| 7 | Access layer: `find_entity`, `traverse`, `get_metrics`, `explain_change` | Next |
-| 8 | Docs, including porting notes for BigQuery Graph and Spanner Graph | |
+| 6 | Validation: competency questions answered from the graph, data quality checks | Done |
+| 7 | Access layer: `find_entity`, `traverse`, `get_metrics`, `explain_change`, personas, tool definitions | **Done, in review** |
+| 8 | Docs, including porting notes for BigQuery Graph and Spanner Graph | Next |
 
 See [`docs/plan.md`](docs/plan.md) for the plan and design decisions, and [`docs/playbook.md`](docs/playbook.md) for the step-by-step guide to doing this for a real client.
 
@@ -144,6 +144,31 @@ returns a DuckDB connection with the graph views ready to query.
 
 The report is in `data/reports/validation.md`. `make validate` exits with an error if any answer
 differs from the answer key or any error-level check fails, so it can gate a build.
+
+## The access layer
+
+What agents and apps call (`vera_ekg.access`; `make tour` shows each one):
+
+```python
+from vera_ekg.access import open_ekg
+ekg = open_ekg(persona="fpa")
+ekg.find_entity("main controll board")                 # typo-tolerant lookup by name or ID
+ekg.traverse("ITM-30000001", hops=4, direction="out", edges=["COMPONENT_OF"])   # every product using the board
+ekg.get_metrics("KPI-CAP-UTIL", by=["resource_id"], where={"plan_version_id": "PV-FY26M12-CONS-SUP"})
+ekg.explain_change("KPI-GM-PCT", "PV-FY26M11-POR-FIN", "PV-FY26M12-CONS-FIN", where={"fiscal_month": ["FY27-M01", "FY27-M02", "FY27-M03"]})
+```
+
+- **Metrics** are computed from the SQL in `ontology/metrics.yaml`, written as a numerator and a
+  denominator, so ratios roll up correctly at any level. Nine of the twelve KPIs can be computed;
+  the other three (on-time-in-full, cash conversion cycle, premium freight) say what data is missing.
+- **`explain_change`** breaks a KPI change between two plans into product families and P&L lines,
+  and names the assumptions that changed between the plans' scenarios and the decisions behind them.
+- **Personas** (`spec/access_policy.yaml`) limit which domains a caller sees. A traversal never
+  passes through a hidden entity.
+- **Results** carry `as_of` (cycle and data snapshot) and, for plan numbers, the run that produced
+  them.
+- **Tools.** `vera_ekg.access.tools` describes the same functions as tool definitions with JSON
+  schemas, ready to serve over MCP.
 
 ## Reading the ontology
 

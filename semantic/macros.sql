@@ -1,5 +1,5 @@
--- Shared building blocks for the competency queries. They read the graph views (graph.*) for nodes and
--- edges and the gold fact tables (gold.*) for amounts over time.
+-- Shared semantic definitions, used by the competency queries (validation) and the access layer (metrics,
+-- explanations). They read the graph views (graph.*) for nodes and edges and gold (gold.*) for facts.
 
 -- Every component at any BOM level, with each finished good it ends up in.
 CREATE OR REPLACE MACRO bom_exploded() AS TABLE
@@ -73,3 +73,18 @@ CREATE OR REPLACE MACRO orders() AS TABLE
   FROM graph.sales_order so
   JOIN graph.order_for_item i ON i.source_id = so.id
   JOIN graph.ordered_by c ON c.source_id = so.id;
+
+-- Every P&L, including subtotals, for all plan versions plus the budget ('BUDGET') and actuals ('ACTUAL').
+CREATE OR REPLACE MACRO pnl_all() AS TABLE
+  SELECT f.plan_version_id, f.product_family_id, f.fiscal_month, p.line AS pnl_line_id, sum(f.amount * p.factor) AS amount
+  FROM (SELECT plan_version_id, pnl_line_id, product_family_id, fiscal_month, amount FROM gold.financial_plan_value
+        UNION ALL SELECT 'BUDGET', pnl_line_id, product_family_id, fiscal_month, amount FROM gold.budget_value
+        UNION ALL SELECT 'ACTUAL', pnl_line_id, product_family_id, fiscal_month, amount FROM gold.actual_pnl) f
+  JOIN pnl_factor() p ON p.leaf = f.pnl_line_id
+  GROUP BY ALL;
+
+-- Item to product family, and fiscal week to fiscal month.
+CREATE OR REPLACE MACRO item_family() AS TABLE SELECT source_id AS item_id, target_id AS product_family_id FROM graph.item_in_family;
+CREATE OR REPLACE MACRO week_month() AS TABLE
+  SELECT r.source_id AS fiscal_week, r.target_id AS fiscal_month
+  FROM graph.period_rolls_up r JOIN graph.fiscal_period p ON p.id = r.source_id WHERE p.grain = 'week';
