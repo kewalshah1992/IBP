@@ -10,5 +10,9 @@ SELECT (SELECT map_from_entries(list((master_id, source_name))) FROM silver.mdm_
        (SELECT map_from_entries(list((master_id, source_name))) FROM crm WHERE n > 1 AND rk > 1) AS duplicate_crm_accounts,
        (SELECT list({'supplier': supplier_id, 'item': item_id, 'erp_days': erp_lead_time_days, 'sheet_days': sheet_lead_time_days})
         FROM silver.mdm__lead_time_conflicts) AS lead_time_conflicts,
-       (SELECT {'item': u.item_id, 'supplier': s.source_id, 'order_unit': u.from_uom, 'factor': u.factor}
-        FROM gold.uom_conversion u JOIN graph.supplies s ON s.target_id = u.item_id LIMIT 1) AS uom_conflict
+       -- the supplier that orders the item in an alternative unit (its other suppliers order in base units)
+       (SELECT {'item': u.item_id, 'supplier': v.master_id, 'order_unit': u.from_uom, 'factor': u.factor}
+        FROM gold.uom_conversion u
+        JOIN silver.erp__purchasing_info_record p ON 'ITM-' || CAST(p.material_number AS VARCHAR) = u.item_id
+                                                 AND p.order_uom = u.from_uom
+        JOIN silver.mdm__supplier_xref v ON v.system = 'erp' AND CAST(v.source_key AS BIGINT) = p.vendor_number) AS uom_conflict
