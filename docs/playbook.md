@@ -177,8 +177,9 @@ branch and tag conventions the planning process relies on.
 
 **In this prototype:** `make lakehouse` builds all three layers in a local
 Iceberg catalog (PyIceberg with SQLite) in about 10 seconds, then compares
-every gold table with the answer key. 95 of 108 gold tables match exactly; the
-other 13 are the entity-resolution cases left for PR 4, each with its reason.
+every gold table with the answer key. At the end of PR 3, 95 of 108 gold
+tables matched exactly; the other 13 were the entity-resolution cases left for
+PR 4, each with its reason.
 
 ### Steps for a client
 
@@ -240,6 +241,8 @@ other 13 are the entity-resolution cases left for PR 4, each with its reason.
 **Exit:** every source table is in bronze; every ontology class has a gold
 table with the generated schema; differences from the validation cases are
 all explained.
+
+---
 
 ## PR 4: Entity resolution and shared dimensions
 
@@ -325,6 +328,8 @@ as single-sourced, as it really is.
 **Exit:** every source record has a master ID or is reported as unresolved;
 the review queue has no pending items; conformance reports zero unresolved
 references; gold matches the validation cases.
+
+---
 
 ## PR 5: Graph layer *(planned)*
 
