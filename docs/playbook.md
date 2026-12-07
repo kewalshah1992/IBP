@@ -8,6 +8,8 @@ data comes from a real client instead of the mock company.
 It is a living document: each PR updates its own section with what was
 learned. Sections for PRs that have not landed yet are marked *planned*.
 
+For a non-technical version, read [`playbook-simple.md`](playbook-simple.md).
+
 ## The one rule to remember
 
 **People write the specification; scripts generate everything else.**

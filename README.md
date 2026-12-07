@@ -40,6 +40,7 @@ All eight phases of the prototype are done. On the mock data:
 
 | Document | For | Kind |
 |---|---|---|
+| [`docs/playbook-simple.md`](docs/playbook-simple.md) | The playbook in plain language, for non-engineers | Hand-written |
 | [`docs/playbook.md`](docs/playbook.md) | Doing this for a real client, PR by PR | Hand-written |
 | [`docs/runbook.md`](docs/runbook.md) | Running the graph each planning cycle, and what to do when a step fails | Hand-written |
 | [`docs/porting.md`](docs/porting.md) | Moving to BigQuery, BigQuery Graph and Spanner Graph | Hand-written |
