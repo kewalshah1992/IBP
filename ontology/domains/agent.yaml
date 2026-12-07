@@ -19,7 +19,7 @@ classes:
     attributes:
       agent_type: {description: "orchestrator, process or task."}
       ibp_step: {description: "The IBP cycle step the agent serves."}
-      default_autonomy: {range: AutonomyLevel}
+      default_autonomy: {range: AutonomyLevel, description: "One of: L0, L1, L2, L3."}
 
   Policy:
     is_a: Node
@@ -27,29 +27,29 @@ classes:
     annotations: {domain: agent, graph_role: node}
     slots: [currency_code]
     attributes:
-      rule: {required: true}
-      threshold_value: {range: float}
-      threshold_unit: {}
-      max_autonomy: {range: AutonomyLevel}
+      rule: {required: true, description: "What the policy allows or requires, in plain words."}
+      threshold_value: {range: float, description: "Limit above which the policy requires approval."}
+      threshold_unit: {description: "Unit of the threshold, e.g. USD."}
+      max_autonomy: {range: AutonomyLevel, description: "One of: L0, L1, L2, L3."}
 
   AgentAction:
     is_a: Node
     description: Something an agent proposed or did, with the autonomy level it used and a reasoning summary.
     annotations: {domain: agent, graph_role: node}
     attributes:
-      action_type: {}
-      autonomy_used: {range: AutonomyLevel}
-      status: {range: ActionStatus}
-      created_at: {range: datetime}
-      reasoning_summary: {}
+      action_type: {description: "Kind of action, e.g. propose_expedite, rebalance_inventory, merge_master_data."}
+      autonomy_used: {range: AutonomyLevel, description: "One of: L0, L1, L2, L3."}
+      status: {range: ActionStatus, description: "One of: proposed, approved, rejected, executed, auto_executed."}
+      created_at: {range: datetime, description: "When the agent proposed or took the action."}
+      reasoning_summary: {description: "The agent's summary of why it acted."}
 
   Kpi:
     is_a: Node
     description: A metric from the semantic layer's registry, defined once and used by dashboards, agents and finance.
     annotations: {domain: agent, graph_role: node, shared_dimension: "true"}
     attributes:
-      definition: {}
-      unit: {}
+      definition: {description: "What the KPI measures (see ontology/metrics.yaml)."}
+      unit: {description: "Unit of the KPI, e.g. ratio, days, USD."}
       direction: {description: "higher_is_better or lower_is_better."}
 
   ValueLedgerEntry:
@@ -57,10 +57,10 @@ classes:
     description: Value credited to an agent action, in KPI movement and dollars, with finance verification.
     annotations: {domain: agent, graph_role: node}
     attributes:
-      amount_usd: {range: float}
-      kpi_delta: {range: float}
-      period_id: {range: FiscalPeriod}
-      verified_by_finance: {range: boolean}
+      amount_usd: {range: float, description: "Value credited to the action, in USD."}
+      kpi_delta: {range: float, description: "Change in the KPI attributed to the action."}
+      period_id: {range: FiscalPeriod, description: "Period in which the value was delivered."}
+      verified_by_finance: {range: boolean, description: "True once finance has verified the value."}
 
   ActionBy:
     is_a: Edge

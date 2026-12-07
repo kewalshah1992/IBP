@@ -15,19 +15,19 @@ classes:
     description: A line of the management P&L (revenue, COGS lines, freight, tariffs, gross margin, SG&A, EBITDA). Lines roll up to subtotals.
     annotations: {domain: finance, graph_role: node, shared_dimension: "true"}
     attributes:
-      line_type: {}
+      line_type: {description: "Kind of line, e.g. revenue, cogs_material, sga, subtotal."}
       sign: {range: integer, description: "+1 adds to the parent subtotal, -1 subtracts."}
-      is_subtotal: {range: boolean}
-      sort_order: {range: integer}
+      is_subtotal: {range: boolean, description: "True for lines computed from other lines (COGS, gross margin, EBITDA)."}
+      sort_order: {range: integer, description: "Order in which the line appears in the P&L."}
 
   Tariff:
     is_a: Node
     description: An import duty on a commodity from an origin, with a rate and an effective date.
     annotations: {domain: finance, graph_role: node}
     attributes:
-      rate_pct: {range: float}
-      effective_date: {range: date}
-      legal_reference: {}
+      rate_pct: {range: float, description: "Duty rate in percent of customs value."}
+      effective_date: {range: date, description: "Date the tariff takes effect."}
+      legal_reference: {description: "Reference to the legal notice that imposes the tariff."}
 
   PnlRollsUp:
     is_a: Edge
@@ -59,13 +59,13 @@ classes:
     annotations: {domain: finance, graph_role: fact, grain: "item_id, site_id, fiscal_year"}
     slots: [currency_code]
     attributes:
-      item_id: {range: Item, required: true}
-      site_id: {range: Site, required: true}
-      fiscal_year: {range: integer, required: true}
-      material_cost: {range: float}
-      labor_cost: {range: float}
-      overhead_cost: {range: float}
-      freight_cost: {range: float}
+      item_id: {range: Item, required: true, description: "Item the row is for."}
+      site_id: {range: Site, required: true, description: "Site the row is for."}
+      fiscal_year: {range: integer, required: true, description: "Fiscal year the standard cost applies to."}
+      material_cost: {range: float, description: "Standard material cost per unit."}
+      labor_cost: {range: float, description: "Standard labor cost per unit."}
+      overhead_cost: {range: float, description: "Standard overhead cost per unit."}
+      freight_cost: {range: float, description: "Standard inbound and outbound freight cost per unit."}
 
   BudgetValue:
     is_a: Fact
@@ -73,9 +73,9 @@ classes:
     annotations: {domain: finance, graph_role: fact, grain: "pnl_line_id, product_family_id, fiscal_month"}
     slots: [fiscal_month, currency_code]
     attributes:
-      pnl_line_id: {range: PnlLine, required: true}
-      product_family_id: {range: ProductFamily, required: true}
-      amount: {range: float}
+      pnl_line_id: {range: PnlLine, required: true, description: "P&L line the amount is booked to."}
+      product_family_id: {range: ProductFamily, required: true, description: "Product family the amount is for."}
+      amount: {range: float, description: "Budgeted amount, positive for revenue and costs alike (signs are applied when lines roll up)."}
 
   ActualPnl:
     is_a: Fact
@@ -83,9 +83,9 @@ classes:
     annotations: {domain: finance, graph_role: fact, grain: "pnl_line_id, product_family_id, fiscal_month"}
     slots: [fiscal_month, currency_code]
     attributes:
-      pnl_line_id: {range: PnlLine, required: true}
-      product_family_id: {range: ProductFamily, required: true}
-      amount: {range: float}
+      pnl_line_id: {range: PnlLine, required: true, description: "P&L line the amount is booked to."}
+      product_family_id: {range: ProductFamily, required: true, description: "Product family the amount is for."}
+      amount: {range: float, description: "Actual amount, positive for revenue and costs alike (signs are applied when lines roll up)."}
 
   FinancialPlanValue:
     is_a: Fact
@@ -93,10 +93,10 @@ classes:
     annotations: {domain: finance, graph_role: fact, grain: "plan_version_id, pnl_line_id, product_family_id, fiscal_month"}
     slots: [fiscal_month, currency_code]
     attributes:
-      plan_version_id: {range: PlanVersion, required: true}
-      pnl_line_id: {range: PnlLine, required: true}
-      product_family_id: {range: ProductFamily, required: true}
-      amount: {range: float}
+      plan_version_id: {range: PlanVersion, required: true, description: "Plan version the values belong to."}
+      pnl_line_id: {range: PnlLine, required: true, description: "P&L line the amount is booked to."}
+      product_family_id: {range: ProductFamily, required: true, description: "Product family the amount is for."}
+      amount: {range: float, description: "Planned amount, positive for revenue and costs alike (signs are applied when lines roll up)."}
 
   FxRate:
     is_a: Fact
@@ -104,4 +104,4 @@ classes:
     annotations: {domain: finance, graph_role: fact, grain: "currency_code, fiscal_month"}
     slots: [currency_code, fiscal_month]
     attributes:
-      rate_to_usd: {range: float}
+      rate_to_usd: {range: float, description: "USD value of one unit of the currency in the month."}

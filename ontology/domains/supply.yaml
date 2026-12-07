@@ -16,21 +16,21 @@ classes:
     annotations: {domain: supply, graph_role: node}
     slots: [currency_code]
     attributes:
-      order_date: {range: date}
-      due_date: {range: date}
-      status: {}
-      quantity: {range: float}
-      unit_price: {range: float}
+      order_date: {range: date, description: "Date the purchase order was placed."}
+      due_date: {range: date, description: "Date the goods are due at the receiving site."}
+      status: {description: "Order status; the extract holds open orders only."}
+      quantity: {range: float, description: "Quantity ordered, in base units."}
+      unit_price: {range: float, description: "Price per base unit, in the order currency."}
 
   Shipment:
     is_a: Node
     description: An inbound shipment in transit, carrying one or more purchase orders through a port.
     annotations: {domain: supply, graph_role: node}
     attributes:
-      mode: {range: TransportMode}
-      departure_date: {range: date}
-      eta: {range: date}
-      status: {}
+      mode: {range: TransportMode, description: "One of: ocean, truck, rail, air."}
+      departure_date: {range: date, description: "Date the shipment left origin."}
+      eta: {range: date, description: "Expected arrival date at the port of entry."}
+      status: {description: "Shipment status, e.g. in_transit."}
 
   PoToSupplier:
     is_a: Edge
@@ -78,11 +78,11 @@ classes:
     annotations: {domain: supply, graph_role: fact, grain: "item_id, site_id, fiscal_week"}
     slots: [fiscal_week]
     attributes:
-      item_id: {range: Item, required: true}
-      site_id: {range: Site, required: true}
-      on_hand: {range: float}
-      in_transit: {range: float}
-      allocated: {range: float}
+      item_id: {range: Item, required: true, description: "Item the row is for."}
+      site_id: {range: Site, required: true, description: "Site the row is for."}
+      on_hand: {range: float, description: "Units physically on hand at the end of the week."}
+      in_transit: {range: float, description: "Units in transit to the site."}
+      allocated: {range: float, description: "Units on hand already allocated to orders."}
 
   InventoryPolicy:
     is_a: Fact
@@ -90,11 +90,11 @@ classes:
     annotations: {domain: supply, graph_role: fact, grain: "item_id, site_id"}
     slots: [valid_from]
     attributes:
-      item_id: {range: Item, required: true}
-      site_id: {range: Site, required: true}
-      safety_stock: {range: float}
-      reorder_point: {range: float}
-      target_days_of_supply: {range: float}
+      item_id: {range: Item, required: true, description: "Item the row is for."}
+      site_id: {range: Site, required: true, description: "Site the row is for."}
+      safety_stock: {range: float, description: "Units held to cover demand and supply variability."}
+      reorder_point: {range: float, description: "On-hand level that triggers replenishment."}
+      target_days_of_supply: {range: float, description: "Target inventory in days of forward demand."}
 
   CapacityWeekly:
     is_a: Fact
@@ -102,8 +102,8 @@ classes:
     annotations: {domain: supply, graph_role: fact, grain: "resource_id, fiscal_week"}
     slots: [fiscal_week]
     attributes:
-      resource_id: {range: Resource, required: true}
-      available_hours: {range: float}
+      resource_id: {range: Resource, required: true, description: "Resource the row is for."}
+      available_hours: {range: float, description: "Hours the resource is available in the week, after holidays and maintenance."}
 
   SupplyPlanValue:
     is_a: Fact
@@ -111,10 +111,10 @@ classes:
     annotations: {domain: supply, graph_role: fact, grain: "plan_version_id, item_id, site_id, fiscal_week"}
     slots: [fiscal_week]
     attributes:
-      plan_version_id: {range: PlanVersion, required: true}
-      item_id: {range: Item, required: true}
-      site_id: {range: Site, required: true}
-      planned_production: {range: float}
-      planned_receipts: {range: float}
-      projected_inventory: {range: float}
-      resource_hours_used: {range: float}
+      plan_version_id: {range: PlanVersion, required: true, description: "Plan version the values belong to."}
+      item_id: {range: Item, required: true, description: "Item the row is for."}
+      site_id: {range: Site, required: true, description: "Site the row is for."}
+      planned_production: {range: float, description: "Units planned to be produced in the week."}
+      planned_receipts: {range: float, description: "Units planned to be received in the week."}
+      projected_inventory: {range: float, description: "Units projected on hand at the end of the week."}
+      resource_hours_used: {range: float, description: "Hours of the item's primary resource used by the planned production."}

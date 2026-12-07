@@ -20,10 +20,10 @@ classes:
     description: A customer account. Accounts nest to form the customer hierarchy (parent account to ship-to accounts).
     annotations: {domain: customer, graph_role: node}
     attributes:
-      customer_type: {}
-      is_key_account: {range: boolean}
+      customer_type: {description: "Kind of customer: key_account, key_account_ship_to, dealer, builder or ecommerce."}
+      is_key_account: {range: boolean, description: "True for key accounts and their ship-to locations."}
       service_level_target: {range: float, description: "Target fill rate, 0 to 1."}
-      payment_terms_days: {range: integer}
+      payment_terms_days: {range: integer, description: "Agreed days between invoice and payment."}
 
   CustomerInChannel:
     is_a: Edge
@@ -57,4 +57,4 @@ classes:
       source_id: {range: Customer}
       target_id: {range: Site}
     attributes:
-      lead_time_days: {range: integer}
+      lead_time_days: {range: integer, description: "Days from order to delivery from this distribution center."}

@@ -16,9 +16,9 @@ classes:
     annotations: {domain: supplier, graph_role: node}
     slots: [country_code]
     attributes:
-      tier: {range: integer}
+      tier: {range: integer, description: "1 for direct suppliers, 2 for suppliers of direct suppliers; empty for corporate parents."}
       risk_score: {range: float, description: "0 (low) to 100 (high)."}
-      payment_terms_days: {range: integer}
+      payment_terms_days: {range: integer, description: "Agreed days between invoice and payment."}
 
   Contract:
     is_a: Node
@@ -26,7 +26,7 @@ classes:
     annotations: {domain: supplier, graph_role: node}
     slots: [valid_from, valid_to, currency_code]
     attributes:
-      incoterm: {}
+      incoterm: {description: "Incoterms rule for delivery, e.g. FOB or DAP."}
       price_basis: {description: "fixed, index-linked or spot."}
 
   Supplies:
@@ -38,11 +38,11 @@ classes:
       target_id: {range: Item}
     slots: [valid_from, valid_to, currency_code]
     attributes:
-      lead_time_days: {range: integer}
-      unit_price: {range: float}
+      lead_time_days: {range: integer, description: "Days from purchase order to receipt, from the ERP purchasing info record."}
+      unit_price: {range: float, description: "Price per base unit, in the contract currency."}
       share_pct: {range: float, description: "Share of the item's volume from this supplier, 0 to 1."}
-      capacity_per_week: {range: float}
-      contract_id: {range: Contract}
+      capacity_per_week: {range: float, description: "Most units the supplier can deliver per week; empty if not agreed."}
+      contract_id: {range: Contract, description: "Contract the terms come from."}
 
   SupplierOwnedBy:
     is_a: Edge
@@ -60,7 +60,7 @@ classes:
       source_id: {range: Supplier}
       target_id: {range: Supplier}
     attributes:
-      item_id: {range: Item}
+      item_id: {range: Item, description: "Item the tier-1 supplier makes with the tier-2 supplier's input."}
 
   ContractWith:
     is_a: Edge
@@ -86,4 +86,4 @@ classes:
       source_id: {range: Supplier}
       target_id: {range: Site}
     attributes:
-      share_pct: {range: float}
+      share_pct: {range: float, description: "Share of the supplier's inbound volume through this port, 0 to 1."}

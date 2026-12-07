@@ -26,9 +26,9 @@ classes:
     annotations: {domain: network, graph_role: node}
     slots: [country_code]
     attributes:
-      site_type: {range: SiteType, required: true}
-      latitude: {range: float}
-      longitude: {range: float}
+      site_type: {range: SiteType, required: true, description: "One of: plant, distribution_center, port, contract_manufacturer."}
+      latitude: {range: float, description: "Latitude in decimal degrees."}
+      longitude: {range: float, description: "Longitude in decimal degrees."}
 
   Resource:
     is_a: Node
@@ -36,8 +36,8 @@ classes:
     close_mappings: [isa95:WorkUnit]
     annotations: {domain: network, graph_role: node}
     attributes:
-      resource_type: {}
-      weekly_capacity_hours: {range: float}
+      resource_type: {description: "Kind of resource, e.g. assembly_line."}
+      weekly_capacity_hours: {range: float, description: "Standard available hours per week, before calendar adjustments."}
 
   RegionWithin:
     is_a: Edge
@@ -72,10 +72,10 @@ classes:
       target_id: {range: Site}
     slots: [currency_code]
     attributes:
-      mode: {range: TransportMode, required: true}
-      transit_days: {range: integer}
-      cost_per_unit: {range: float}
-      carrier: {}
+      mode: {range: TransportMode, required: true, description: "One of: ocean, truck, rail, air."}
+      transit_days: {range: integer, description: "Typical door-to-door transit time in days."}
+      cost_per_unit: {range: float, description: "Standard freight cost per unit moved on the lane."}
+      carrier: {description: "Carrier contracted for the lane."}
 
   ProducedOn:
     is_a: Edge
@@ -85,5 +85,5 @@ classes:
       source_id: {range: Item}
       target_id: {range: Resource}
     attributes:
-      units_per_hour: {range: float}
-      is_primary: {range: boolean}
+      units_per_hour: {range: float, description: "Units the resource produces per hour."}
+      is_primary: {range: boolean, description: "True for the resource the item is normally planned on."}

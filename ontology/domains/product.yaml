@@ -30,21 +30,21 @@ classes:
     close_mappings: [gs1:Product]
     annotations: {domain: product, graph_role: node}
     attributes:
-      item_type: {range: ItemType, required: true}
+      item_type: {range: ItemType, required: true, description: "One of: finished_good, subassembly, component, raw_material."}
       gtin: {description: "GS1-style GTIN-14 for finished goods (fictional)."}
-      brand: {}
-      uom_code: {range: UnitOfMeasure}
-      lifecycle_stage: {range: LifecycleStage}
-      launch_date: {range: date}
-      phase_out_date: {range: date}
-      unit_weight_kg: {range: float}
+      brand: {description: "Brand the item is sold under."}
+      uom_code: {range: UnitOfMeasure, description: "Base unit of measure."}
+      lifecycle_stage: {range: LifecycleStage, description: "One of: pre_launch, launch, growth, mature, phase_out, discontinued."}
+      launch_date: {range: date, description: "First date the item can be sold; empty for items already on sale."}
+      phase_out_date: {range: date, description: "Last date the item is sold; empty if no phase-out is planned."}
+      unit_weight_kg: {range: float, description: "Shipping weight of one unit in kilograms."}
 
   Commodity:
     is_a: Node
     description: A traded input such as cold-rolled steel, ABS resin or semiconductors; used for cost and tariff scenarios.
     annotations: {domain: product, graph_role: node}
     attributes:
-      commodity_group: {}
+      commodity_group: {description: "Broad group of the commodity, e.g. steel, resin, electronics."}
       hs_code_prefix: {description: "Harmonized System code prefix used for tariffs."}
 
   ItemInFamily:
@@ -82,7 +82,7 @@ classes:
       source_id: {range: Item}
       target_id: {range: Commodity}
     attributes:
-      kg_per_unit: {range: float}
+      kg_per_unit: {range: float, description: "Kilograms of the commodity in one unit of the item."}
 
   Cannibalizes:
     is_a: Edge

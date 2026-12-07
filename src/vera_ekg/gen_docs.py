@@ -1,4 +1,5 @@
-"""Generate docs/ontology.md from the ontology, metrics registry and competency questions.
+"""Generate docs/ontology.md, sources.md, mappings.md and data_dictionary.md from the ontology, metrics
+registry, competency questions, source catalog and transforms.
 
 Run with:  python -m vera_ekg.gen_docs
 """
@@ -191,6 +192,7 @@ def render_sources() -> str:
 
 TRANSFORMS = REPO_ROOT / "transforms"
 MAPPINGS_DOC = REPO_ROOT / "docs" / "mappings.md"
+DICTIONARY_DOC = REPO_ROOT / "docs" / "data_dictionary.md"
 MACRO_SOURCES = {
     "vendor_master": ["mdm__supplier_xref"],
     "registry_master": ["mdm__supplier_xref"],
@@ -238,9 +240,72 @@ def render_mappings() -> str:
             elif c.table_name in app_tables:
                 refs, method = f"`vera_app__{c.table_name}`", "Vera app, passed through"
             else:
-                refs, method = "-", "Pending: needs entity resolution (PR 4)"
+                refs, method = "-", "Pending: no transform yet"
             w(f"| `{c.table_name}` | {refs} | {method} |")
         w("")
+    return "\n".join(out)
+
+
+def _lineage(c, app_tables) -> str:
+    f = TRANSFORMS / "gold" / f"{c.table_name}.sql"
+    if f.exists():
+        return ", ".join(f"`{r}`" for r in _silver_refs(f.read_text())) + f" via `transforms/gold/{f.name}`"
+    if c.table_name in app_tables:
+        return f"`vera_app__{c.table_name}` (the Vera app, passed through)"
+    return "-"
+
+
+def render_data_dictionary() -> str:
+    """One entry per gold table: what it holds, its key, its columns, where it comes from, its graph element."""
+    from vera_ekg.graph.spec import spec
+
+    onto = load_ontology()
+    g = spec()
+    app_tables = set(yaml.safe_load(SOURCES.read_text())["systems"]["vera_app"]["tables"])
+    role_title = {"node": "Node", "edge": "Edge", "fact": "Fact", "dimension": "Dimension"}
+    out: list[str] = []
+    w = out.append
+    w("# Data dictionary")
+    w("")
+    w("> Generated from the ontology, `transforms/` and the graph spec by `make docs`. Do not edit by hand.")
+    w("")
+    w(f"Every gold table, one per ontology class ({len(onto.classes)} in all), grouped by domain. Gold tables are "
+      "Iceberg tables in the `gold` namespace; column types are the ontology's (string, integer, float, boolean, "
+      "date, datetime). A column whose type is another class holds that class's ID or code. Descriptions come from "
+      "the ontology: to change one, edit the ontology and run `make docs`.")
+    w("")
+    for d in DOMAIN_ORDER:
+        classes = sorted(onto.by_domain(d), key=lambda c: c.table_name)
+        if not classes:
+            continue
+        w(f"## {DOMAIN_TITLES[d]}")
+        w("")
+        for c in classes:
+            key = {"node": "`id`", "edge": "`source_id`, `target_id`", "fact": ", ".join(f"`{x}`" for x in c.grain),
+                   "dimension": "`code`" if any(a.name == "code" for a in c.attributes) else "-"}[c.role]
+            elements = [n.name for n in g.nodes if n.name == c.name] + [e.name for e in g.edges if e.edge_class == c.name]
+            w(f"### `{c.table_name}`")
+            w("")
+            w(f"{c.description}")
+            w("")
+            w(f"- **Kind:** {role_title[c.role]}" + (f", `{c.label}`: {' or '.join(c.source)} → {' or '.join(c.target)}"
+                                                    if c.role == "edge" else ""))
+            w(f"- **Key:** {key}")
+            w(f"- **Built from:** {_lineage(c, app_tables)}")
+            if elements:
+                w(f"- **Graph element:** {', '.join(f'`{x}`' for x in elements)}")
+            w("")
+            w("| Column | Type | Required | Description |")
+            w("|---|---|---|---|")
+            for a in c.attributes:
+                if c.role == "edge" and a.name in ("source_id", "target_id"):
+                    typ = " or ".join(c.source if a.name == "source_id" else c.target)
+                    desc = a.description or ("The " + ("source" if a.name == "source_id" else "target") + " of the relationship.")
+                else:
+                    typ = a.range
+                    desc = a.description or ""
+                w(f"| `{a.name}` | {typ} | {'yes' if a.required else ''} | {_cell(desc)} |")
+            w("")
     return "\n".join(out)
 
 
@@ -249,7 +314,8 @@ def main() -> None:
     DOCS.write_text(render())
     SOURCES_DOC.write_text(render_sources())
     MAPPINGS_DOC.write_text(render_mappings())
-    print(f"wrote {DOCS.relative_to(REPO_ROOT)}, {SOURCES_DOC.relative_to(REPO_ROOT)} and {MAPPINGS_DOC.relative_to(REPO_ROOT)}")
+    DICTIONARY_DOC.write_text(render_data_dictionary())
+    print("wrote " + ", ".join(str(p.relative_to(REPO_ROOT)) for p in (DOCS, SOURCES_DOC, MAPPINGS_DOC, DICTIONARY_DOC)))
 
 
 if __name__ == "__main__":

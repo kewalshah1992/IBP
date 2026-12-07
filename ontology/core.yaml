@@ -56,7 +56,7 @@ slots:
   id:
     identifier: true
     range: string
-    description: Master ID assigned by entity resolution, e.g. ITM-000123.
+    description: "Master ID, minted from the system of record's key (see spec/sources.yaml), e.g. ITM-30000001, SUP-100001, FY27-W05."
   name:
     range: string
     description: Human-readable name.

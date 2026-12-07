@@ -1,6 +1,6 @@
 # Data steward decisions on matches below the auto-merge threshold (POL-MDM: 0.97).
 #
-# Hand-authored by the data steward after reviewing data/reports/review_queue.md.
+# Hand-authored by the data steward after reviewing the review queue in data/reports/master_data.md.
 # Each decision is reapplied on every run, so a name is reviewed once, not every cycle.
 # decision: approve (use master_id) or reject (never match this source record to the candidate).
 decisions:
