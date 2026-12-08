@@ -13,19 +13,31 @@ import uvicorn
 
 from ..lakehouse.catalog import WAREHOUSE
 from .app import create_app
+from .service import Workspace
 
 
 def _warm(ws) -> None:
-    """Prepare the control tower, the planned disruption and the reveal for every role while the browser opens."""
-    for role in ws.policy:
-        features = ws.me(role)["features"]
-        for build in (lambda: ws.tower(role),
-                      lambda: features["simulate"] and ws.simulate(role, "port", "SITE-USLGB", "FY27-W02"),
-                      lambda: features["reveal"] and ws.reveal(role)):
+    """Prepare the control tower, the planned disruption and the reveal for every role while the browser opens.
+
+    The work runs in a second workspace with its own warehouse connections, so it never holds up a click: requests
+    use the app's connections, and each finished result is copied into the app's cache.
+    """
+    bg = Workspace(ws.cat)
+    for role in bg.policy:
+        try:
+            features = bg.me(role)["features"]
+        except Exception:  # noqa: BLE001 - warming is best effort
+            continue
+        for build in (lambda: bg.tower(role),
+                      lambda: features["simulate"] and bg.simulate(role, "port", "SITE-USLGB", "FY27-W02"),
+                      lambda: features["reveal"] and bg.reveal(role)):
             try:
                 build()
             except Exception:  # noqa: BLE001 - a role that can't see something simply isn't warmed for it
-                pass
+                continue
+            with ws.lock:
+                for key, value in bg._cache.items():
+                    ws._cache.setdefault(key, value)
 
 
 def main() -> None:

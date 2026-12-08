@@ -25,7 +25,8 @@ def create_app(cat=None) -> FastAPI:
 
     def guard(fn, *args):
         try:
-            return fn(*args)
+            with ws.lock:
+                return fn(*args)
         except (Forbidden, AccessDenied, PermissionError) as exc:
             raise HTTPException(403, f"Your role can't see this ({exc}).") from None
         except KeyError as exc:
@@ -35,7 +36,7 @@ def create_app(cat=None) -> FastAPI:
 
     @app.get("/api/people")
     def people():
-        return ws.people()
+        return guard(ws.people)
 
     @app.get("/api/me")
     def me(role: str):
