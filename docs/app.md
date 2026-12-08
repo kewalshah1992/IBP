@@ -36,7 +36,25 @@ In production, sign-in would come from the company's identity provider; the role
 
 ## The screens
 
-**Home.** The KPIs for the current planning cycle (revenue and EBITDA against budget, margin, fill rate, forecast accuracy, inventory days, peak capacity), the insights that need the person's attention, the scenarios and plans in this cycle with their approval status, and any metrics that can't be calculated yet because source data is missing. Roles that can't see finance don't get finance KPIs.
+**Control tower** (the home page). The cycle's KPIs across the top, then:
+
+- **A live map of the supply network.** Suppliers sized by open purchase orders and colored by risk score, Halvern's plants, distribution centers and ports, and every shipment on the water as a moving line. Shipments due at the Port of Long Beach while the port-strike scenario has it closed are red, and the port pulses. Hover for detail; click to open.
+- **Capacity vs. load by week** for each production line in the consensus supply plan, with the overload zone shaded and the peak marked.
+- **EBITDA bridge** from budget to the consensus plan, by product family.
+- **Where the order book comes from:** open orders flowing from product family to channel to customer.
+- **Trends:** forecast accuracy by planning cycle, fill rate over the last 26 weeks.
+- What needs attention, and this cycle's scenarios.
+
+Each part only appears when the role can see the data behind it: Sales gets the order book and trends, but no supplier map or financials.
+
+**What-if** (roles that can see the supply network). Pick a port closure or a supplier outage, a start week and a duration (1 to 3 weeks). The screen traces the disruption through the graph, step by step: shipments or purchase orders held up, parts short, products that can't be built, customers affected. Counters show the parts held up, products, orders exposed, and revenue and gross margin at risk. For the planned 2-week Long Beach closure the money comes straight from the scenario plan and is marked "from scenario plan"; every other case is marked "estimate" and scaled from it by the value of the parts held up. A supplier outage only stops parts nobody else supplies; the rest are shown as covered.
+
+**Hidden risks** (roles that can see suppliers). Two side-by-side reveals of what the ERP says versus what the graph knows. Flip each one:
+
+1. The ERP lists two vendors for the main control board, 60/40. They share a tax ID: one company, a single source, with 26 products and $59.4M of open orders behind it.
+2. Three tier-2 suppliers in China look independent. They share a parent, Meridian Industrial Holdings, which reaches 5 direct suppliers, 7 parts and 39 products.
+
+Then the totals: duplicate vendors merged, spreadsheet names matched, steward decisions and single-sourced parts.
 
 **Insights.** Ready-made analyses, one per competency question, grouped by area. A person only sees the insights their role can answer: if a question needs data from a domain the role can't see, it doesn't appear in the list, and opening it directly is refused. Each insight shows a one-line answer, the key figures, the detail (parts, shipments, customers, tables), and a footer with the planning cycle, data snapshot and the query that produced it. Every name links to its page in Explore.
 
@@ -48,10 +66,10 @@ In production, sign-in would come from the company's identity provider; the role
 
 ## A short walkthrough
 
-1. Sign in as Dana Whitfield. Home shows EBITDA $5.65M under budget and capacity at 113% before Black Friday.
-2. Open "Port of Long Beach closure" under Needs your attention. Click Lumen Controls Ltd in the parts or shipments list to see the supplier's connections.
-3. Open Compare plans as Priya Raman: gross margin rose 1.9 points between last month's plan and this month's consensus, driven by a 4% list price increase and a steel cost assumption that went from 3% to 8%.
-4. Switch to Grace Kim (Sales). She sees three insights, no Compare plans, and no supplier pages: the same graph, governed by role.
+1. **Sign in as Dana Whitfield** (executive). The control tower opens with the map: $4.9M of shipments are heading into Long Beach during the planned closure. The capacity chart shows the French door line at 113% before the holidays, and the bridge shows EBITDA $5.7M under budget, mostly in Cooking.
+2. **Click "Run a what-if".** The planned 2-week Long Beach closure ripples out: 26 shipments, 23 parts, 40 products, 21 customers and $9.5M of revenue at risk. Drag the duration to 1 week and watch it halve. Switch to Supplier outage and pick Lumen Controls.
+3. **Open Hidden risks** and flip each view to "What the graph knows". This is where the audience sees why the graph matters.
+4. **Switch to Grace Kim** (Sales). The same app shows her order book and service levels, with no supplier map, no What-if and no Hidden risks: the same graph, governed by role.
 
 ## Where the code is
 
@@ -60,8 +78,12 @@ In production, sign-in would come from the company's identity provider; the role
 | Web server and API | [`src/vera_ekg/webapp/app.py`](../src/vera_ekg/webapp/app.py) |
 | What each screen shows | [`src/vera_ekg/webapp/service.py`](../src/vera_ekg/webapp/service.py) |
 | The 15 insights: headlines and layout | [`src/vera_ekg/webapp/insights.py`](../src/vera_ekg/webapp/insights.py) |
+| Control tower, What-if and Hidden risks data | [`src/vera_ekg/webapp/views.py`](../src/vera_ekg/webapp/views.py) |
 | The browser app | [`src/vera_ekg/webapp/static/app.js`](../src/vera_ekg/webapp/static/app.js) |
+| Charts, map, ripple and reveal | [`src/vera_ekg/webapp/static/viz.js`](../src/vera_ekg/webapp/static/viz.js) |
 | Which roles own which questions | [`spec/competency_questions.yaml`](../spec/competency_questions.yaml) |
 | Tests | [`tests/test_webapp.py`](../tests/test_webapp.py) |
+
+The charts use d3, d3-sankey, topojson-client and the Natural Earth world map from world-atlas, copied into [`src/vera_ekg/webapp/static/vendor/`](../src/vera_ekg/webapp/static/vendor/) with their licenses so the app works offline.
 
 Next: an "ask anything" box that answers free-form questions through the same access layer, which needs an AI key set as an environment variable.

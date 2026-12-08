@@ -15,6 +15,19 @@ from ..lakehouse.catalog import WAREHOUSE
 from .app import create_app
 
 
+def _warm(ws) -> None:
+    """Prepare the control tower, the planned disruption and the reveal for every role while the browser opens."""
+    for role in ws.policy:
+        features = ws.me(role)["features"]
+        for build in (lambda: ws.tower(role),
+                      lambda: features["simulate"] and ws.simulate(role, "port", "SITE-USLGB", "FY27-W02"),
+                      lambda: features["reveal"] and ws.reveal(role)):
+            try:
+                build()
+            except Exception:  # noqa: BLE001 - a role that can't see something simply isn't warmed for it
+                pass
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--port", type=int, default=8000)
@@ -28,6 +41,7 @@ def main() -> None:
     _ = ws.answers  # compute the insights once, before the first click
     for role in ws.policy:
         ws.home(role)
+    threading.Thread(target=_warm, args=(ws,), daemon=True).start()
     url = f"http://127.0.0.1:{args.port}"
     print(f"Vera IBP is running at {url}  (Ctrl+C to stop)", flush=True)
     if not args.no_browser:

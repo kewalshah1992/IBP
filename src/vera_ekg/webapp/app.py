@@ -26,7 +26,7 @@ def create_app(cat=None) -> FastAPI:
     def guard(fn, *args):
         try:
             return fn(*args)
-        except (Forbidden, AccessDenied) as exc:
+        except (Forbidden, AccessDenied, PermissionError) as exc:
             raise HTTPException(403, f"Your role can't see this ({exc}).") from None
         except KeyError as exc:
             raise HTTPException(404, f"Not found: {exc}") from None
@@ -76,6 +76,22 @@ def create_app(cat=None) -> FastAPI:
     @app.get("/api/compare")
     def compare(role: str, metric: str = "KPI-GM-PCT", base: str = Query(...), compare: str = Query(...), period: str | None = None):
         return guard(ws.compare, role, metric, base, compare, period)
+
+    @app.get("/api/tower")
+    def tower(role: str):
+        return guard(ws.tower, role)
+
+    @app.get("/api/simulate/events")
+    def sim_events(role: str):
+        return guard(ws.sim_events, role)
+
+    @app.get("/api/simulate")
+    def simulate(role: str, kind: str = "port", target: str = "SITE-USLGB", start: str = "FY27-W02"):
+        return guard(ws.simulate, role, kind, target, start)
+
+    @app.get("/api/reveal")
+    def reveal(role: str):
+        return guard(ws.reveal, role)
 
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
