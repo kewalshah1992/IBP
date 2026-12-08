@@ -47,7 +47,9 @@ class Workspace:
         self.policy = yaml.safe_load(POLICY.read_text(encoding="utf-8"))["personas"]
         self._ekg: dict[str, EKG] = {}
         self._cache: dict[tuple, dict] = {}
-        self._lock = threading.Lock()
+        # The DuckDB connections refuse a second call while one is running (they don't wait), and requests run on
+        # several threads alongside the startup warm-up, so every use of the warehouse takes this lock.
+        self.lock = threading.RLock()
 
     def ekg(self, persona: str) -> EKG:
         if persona not in self.policy:
@@ -96,8 +98,7 @@ class Workspace:
 
     # ------------------------------------------------------------------ control tower, simulator, reveal
     def _cached(self, key: tuple, build):
-        # One role's connection holds temporary tables while a simulation runs, so builds are serialized.
-        with self._lock:
+        with self.lock:
             if key not in self._cache:
                 self._cache[key] = build()
             return self._cache[key]

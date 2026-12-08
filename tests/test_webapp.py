@@ -165,3 +165,13 @@ def test_reveal_finds_the_duplicate_vendor_and_the_hidden_parent(client):
     assert sorted(c["id"] for c in a2["children"]) == sorted(answers["CQ03"]["children"])
     assert a2["parts"] == sorted(answers["CQ03"]["items"])
     assert r["stats"]["duplicates"] == 4 and r["stats"]["steward"] == 10
+
+
+def test_requests_wait_their_turn_instead_of_failing(client):
+    """The warehouse connections refuse overlapping calls; the app must queue them (the startup warm-up overlaps)."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    paths = ["/api/people", "/api/me", "/api/home", "/api/search", "/api/metrics", "/api/insights"] * 4
+    with ThreadPoolExecutor(8) as pool:
+        codes = list(pool.map(lambda p: client.get(p, params={"role": "executive", "q": "Lumen"}).status_code, paths))
+    assert codes == [200] * len(paths)
