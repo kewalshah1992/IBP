@@ -6,6 +6,7 @@ insight is only computed for a role that can see every domain its question uses.
 
 from __future__ import annotations
 
+import threading
 from functools import cached_property
 
 import yaml
@@ -14,6 +15,7 @@ from ..access import AccessDenied, open_ekg
 from ..access.ekg import EKG, POLICY
 from ..validation.competency import run_all
 from . import insights as ins
+from . import views
 from .insights import pct, usd
 
 CONSENSUS_FIN, LAST_CYCLE_FIN, CONSENSUS_SUP = "PV-FY26M12-CONS-FIN", "PV-FY26M11-POR-FIN", "PV-FY26M12-CONS-SUP"
@@ -44,6 +46,8 @@ class Workspace:
         self.cat = cat
         self.policy = yaml.safe_load(POLICY.read_text(encoding="utf-8"))["personas"]
         self._ekg: dict[str, EKG] = {}
+        self._cache: dict[tuple, dict] = {}
+        self._lock = threading.Lock()
 
     def ekg(self, persona: str) -> EKG:
         if persona not in self.policy:
@@ -83,9 +87,33 @@ class Workspace:
         p = next(x for x in self.people() if x["role"] == persona)
         cycle = e.con.execute("""SELECT id, cycle_month, status, data_snapshot_tag FROM graph.planning_cycle
                                  WHERE status = 'in_progress'""").fetchone()
-        return dict(p, domains=sorted(e.domains), insights=ins.visible(e.domains),
+        d = set(e.domains)
+        features = dict(simulate=bool({"supply", "product"} <= d and ({"network"} <= d or {"supplier"} <= d)),
+                        reveal={"supplier", "product"} <= d)
+        return dict(p, domains=sorted(e.domains), insights=ins.visible(e.domains), features=features,
                     cycle=dict(id=cycle[0], month=cycle[1], status=cycle[2], snapshot=cycle[3]),
                     company="Halvern Home Appliances")
+
+    # ------------------------------------------------------------------ control tower, simulator, reveal
+    def _cached(self, key: tuple, build):
+        # One role's connection holds temporary tables while a simulation runs, so builds are serialized.
+        with self._lock:
+            if key not in self._cache:
+                self._cache[key] = build()
+            return self._cache[key]
+
+    def tower(self, persona: str) -> dict:
+        return self._cached(("tower", persona), lambda: views.control_tower(self.ekg(persona), self.name))
+
+    def sim_events(self, persona: str) -> dict:
+        return self._cached(("events", persona), lambda: views.events(self.ekg(persona), self.name))
+
+    def simulate(self, persona: str, kind: str, target: str, start: str) -> dict:
+        return self._cached(("sim", persona, kind, target, start),
+                            lambda: views.simulate(self.ekg(persona), self.name, kind, target, start))
+
+    def reveal(self, persona: str) -> dict:
+        return self._cached(("reveal", persona), lambda: views.reveal(self.ekg(persona), self.name))
 
     # ------------------------------------------------------------------ home
     def home(self, persona: str) -> dict:

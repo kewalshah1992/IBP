@@ -19,7 +19,9 @@ const KIND_NAMES = {
   Policy: "Policy", StrategicTarget: "Target", Lane: "Lane",
 };
 const NAV = [
-  { id: "home", label: "Home", icon: "M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" },
+  { id: "home", label: "Control tower", icon: "M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" },
+  { id: "simulate", label: "What-if", icon: "M13 2L4 14h7l-1 8 9-12h-7z" },
+  { id: "reveal", label: "Hidden risks", icon: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z" },
   { id: "insights", label: "Insights", icon: "M12 3a6 6 0 0 0-3.5 10.9V17h7v-3.1A6 6 0 0 0 12 3zM9.5 20h5" },
   { id: "explore", label: "Explore", icon: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4" },
   { id: "metrics", label: "Metrics", icon: "M4 20V10M10 20V4M16 20v-7M22 20H2" },
@@ -117,7 +119,9 @@ function signOut() {
 function canCompare() { return (S.metrics || []).some((m) => m.id === "KPI-GM-PCT" && m.available); }
 
 function buildNav() {
-  const items = NAV.filter((n) => (n.id === "compare" ? canCompare() : n.id === "metrics" ? (S.metrics || []).length : true));
+  const f = S.me.features || {};
+  const items = NAV.filter((n) => (n.id === "compare" ? canCompare() : n.id === "metrics" ? (S.metrics || []).length
+    : n.id === "simulate" ? f.simulate : n.id === "reveal" ? f.reveal : true));
   $("nav").replaceChildren(...items.map((n) => h("a", { href: `#/${n.id}`, "data-id": n.id }, icon(n.icon), n.label,
     n.id === "insights" ? h("span", { class: "count" }, S.me.insights.length) : null)));
 }
@@ -168,6 +172,8 @@ async function route() {
     else if (page === "entity") await entity(name);
     else if (page === "metrics") await metrics(name);
     else if (page === "compare") await compare();
+    else if (page === "simulate") await simulate();
+    else if (page === "reveal") await reveal();
     else await home();
   } catch (err) {
     if (err.status === 403) denied(err.message);
@@ -179,25 +185,166 @@ async function route() {
 function greeting() { const hr = new Date().getHours(); return hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening"; }
 
 async function home() {
-  const d = await api("/api/home");
+  const [d, t] = await Promise.all([api("/api/home"), api("/api/tower")]);
   const first = S.me.person.name.split(" ")[0];
+  const f = S.me.features || {};
+  const m = t.map && t.map.summary;
+  const pick = (id) => { location.hash = `#/entity/${encodeURIComponent(id)}`; };
   view(
-    h("div", { class: "page-head" }, h("h1", null, `${greeting()}, ${first}`),
-      h("p", null, `Here is where the ${S.me.cycle.month} planning cycle stands for you as ${S.me.role_label.toLowerCase()}.`)),
-    d.kpis.length ? h("div", { class: "grid kpis" }, d.kpis.map((k) => h("a", { class: "card kpi", href: `#/metrics/${k.metric}`, style: "color:inherit" },
-      h("div", { class: "label" }, k.label), h("div", { class: "value" }, k.value),
-      h("div", { class: `delta tone-${k.tone}` }, k.delta), h("div", { class: "src" }, k.source)))) : null,
-    h("div", { class: "grid two" },
-      h("div", { class: "card" }, h("h2", null, "Needs your attention"),
-        d.attention.length ? d.attention.map(alertCard) : h("div", { class: "empty" }, "Nothing flagged for your role this cycle."),
-        h("a", { href: "#/insights" }, `See all ${d.insight_count} insights for your role →`)),
-      h("div", { class: "grid" },
-        h("div", { class: "card" }, h("h2", null, `This cycle's scenarios`),
-          d.cycle.scenarios.map((s) => h("div", { class: "scenario" }, h("strong", null, s.name), " ", h("span", { class: "fine" }, s.type.replace(/_/g, " ")),
-            h("div", { class: "plans" }, s.plans.map((p) => h("a", { class: `pill ${p.status}`, href: `#/entity/${p.id}`, title: p.id }, `${planKind(p)} · ${p.status.replace("_", " ")}`)))))),
-        d.metrics_missing.length ? h("div", { class: "card" }, h("h2", null, "Data still needed"),
-          h("p", { class: "muted", style: "margin:0" }, `${d.metrics_missing.join(", ")} can't be calculated until the missing source data is connected.`),
-          h("a", { href: "#/metrics" }, "See what's missing →")) : null)));
+    h("section", { class: "hero" },
+      h("div", { class: "hero-head" },
+        h("div", null, h("div", { class: "live" }, h("span", { class: "dot" }), `Live · planning cycle ${S.me.cycle.month}`),
+          h("h1", null, `${greeting()}, ${first}`),
+          h("p", null, m && m.at_risk ? `${m.at_risk} inbound shipments worth ${Viz.money(m.at_risk_usd)} are due at the ${m.risk_port} during the planned closure. Here's the business at a glance.`
+            : `Here's where the business stands for you as ${S.me.role_label.toLowerCase()}.`)),
+        f.simulate ? h("a", { class: "btn-hero", href: "#/simulate" }, "⚡ Run a what-if") : null),
+      d.kpis.length ? h("div", { class: "hero-kpis" }, d.kpis.map((k) => h("a", { class: "hkpi", href: `#/metrics/${k.metric}` },
+        h("div", { class: "label" }, k.label), h("div", { class: "value" }, k.value), h("div", { class: `delta tone-${k.tone}` }, k.delta)))) : null,
+      t.map ? h("div", { class: "map-wrap" },
+        h("div", { id: "map", class: "map-box" }),
+        h("div", { class: "map-panel" },
+          h("div", { class: "mp-title" }, "Supply network"),
+          h("div", { class: "mp-stat" }, h("strong", null, m.suppliers), " suppliers in ", h("strong", null, m.countries), " countries"),
+          m.in_transit ? h("div", { class: "mp-stat" }, h("strong", null, m.in_transit), " shipments on the water · ", h("strong", null, Viz.money(m.in_transit_usd))) : null,
+          m.at_risk ? h("div", { class: "mp-alert" }, h("div", { class: "mp-k" }, "At risk"),
+            h("div", { class: "mp-big" }, Viz.money(m.at_risk_usd)),
+            h("div", null, `${m.at_risk} shipments due at ${m.risk_port}, ${m.risk_window}, while the port-strike scenario has it closed.`),
+            f.simulate ? h("a", { href: "#/simulate" }, "See who gets hurt →") : null) : null,
+          h("div", { class: "fine", style: "color:#64748b;margin-top:auto" }, "Hover for detail · click a supplier or site to open it"))) : null),
+    h("div", { class: "grid two", style: "margin-top:18px" },
+      t.capacity ? h("div", { class: "card chart" }, h("div", { class: "chart-head" }, h("h2", null, "Capacity vs. load, consensus supply plan"),
+        h("span", { class: "tag bad" }, `${t.capacity.weeks_over} weeks over capacity`)),
+        h("p", { class: "muted sub" }, `${t.capacity.peak.site} peaks at ${Viz.pct(t.capacity.peak.value)} in ${t.capacity.peak.week}, ahead of the holiday season.`),
+        h("div", { id: "cap" })) : null,
+      t.bridge ? h("div", { class: "card chart" }, h("div", { class: "chart-head" }, h("h2", null, `${t.bridge.metric}: budget to plan`),
+        h("span", { class: `tag ${t.bridge.end.value < t.bridge.start.value ? "bad" : "good"}` }, `${Viz.money(t.bridge.end.value - t.bridge.start.value)} vs. budget`)),
+        h("p", { class: "muted sub" }, `Where the consensus plan gains or loses EBITDA against budget, by product family.`), h("div", { id: "bridge" })) : null),
+    t.flow ? h("div", { class: "card chart", style: "margin-top:14px" }, h("div", { class: "chart-head" }, h("h2", null, "Where the order book comes from"),
+      h("span", { class: "tag" }, `${Viz.money(t.flow.total)} open orders`)),
+      h("p", { class: "muted sub" }, "Product family → channel → customer. Hover a band for its value; click a customer to open it."), h("div", { id: "flow" })) : null,
+    h("div", { class: "grid three", style: "margin-top:14px;align-items:start" },
+      t.trends.accuracy ? h("div", { class: "card chart" }, h("h2", null, "Forecast accuracy by cycle"),
+        h("div", { class: "big-mini" }, Viz.pct(t.trends.accuracy.at(-1).value, 1)), h("div", { id: "acc" })) : null,
+      t.trends.fill ? h("div", { class: "card chart" }, h("h2", null, "Fill rate, last 26 weeks"),
+        h("div", { class: "big-mini" }, Viz.pct(t.trends.fill.at(-1).value, 1)), h("div", { id: "fill" })) : null,
+      h("div", { class: "card" }, h("h2", null, "This cycle's scenarios"),
+        d.cycle.scenarios.map((s) => h("div", { class: "scenario" }, h("strong", null, s.name), " ", h("span", { class: "fine" }, s.type.replace(/_/g, " ")),
+          h("div", { class: "plans" }, s.plans.map((p) => h("a", { class: `pill ${p.status}`, href: `#/entity/${p.id}`, title: p.id }, `${planKind(p)} · ${p.status.replace("_", " ")}`))))))),
+    h("div", { class: "card", style: "margin-top:14px" }, h("h2", null, "Needs your attention"),
+      d.attention.length ? h("div", { class: "grid cards3" }, d.attention.map(alertCard)) : h("div", { class: "empty" }, "Nothing flagged for your role this cycle."),
+      h("a", { href: "#/insights" }, `See all ${d.insight_count} insights for your role →`)));
+  if (t.map) await Viz.worldMap($("map"), t.map, pick);
+  if (t.capacity) Viz.capacity($("cap"), t.capacity);
+  if (t.bridge) Viz.bridge($("bridge"), t.bridge);
+  if (t.flow) Viz.flow($("flow"), t.flow, pick);
+  if (t.trends.accuracy) Viz.trend($("acc"), t.trends.accuracy, { color: "#7c3aed" });
+  if (t.trends.fill) Viz.trend($("fill"), t.trends.fill, { color: "#16a34a", target: 0.95 });
+}
+
+// ------------------------------------------------------------------ what-if simulator
+async function simulate() {
+  const ev = await api("/api/simulate/events");
+  const kinds = [["port", "Port closure"], ["supplier", "Supplier outage"]].filter(([k]) => ev[k]);
+  const st = S.sim || (S.sim = { kind: ev.port ? "port" : "supplier", target: ev.port ? ev.default.target : ev.supplier[0].id, start: ev.default.start, weeks: ev.default.weeks });
+  if (!ev[st.kind]) Object.assign(st, { kind: kinds[0][0], target: ev[kinds[0][0]][0].id });
+  const targetLbl = h("span", null, st.kind === "port" ? "Port" : "Supplier");
+  const targetSel = h("select", { onchange: (e) => { st.target = e.target.value; load(); } });
+  const fillTargets = () => targetSel.replaceChildren(...ev[st.kind].map((o) => { const x = h("option", { value: o.id }, o.name); if (o.id === st.target) x.selected = true; return x; }));
+  fillTargets();
+  const startSel = h("select", { onchange: (e) => { st.start = e.target.value; load(); } }, ev.starts.map((w) => { const x = h("option", { value: w.id }, w.label); if (w.id === st.start) x.selected = true; return x; }));
+  const weeksLbl = h("strong", null, "");
+  const slider = h("input", { type: "range", min: 1, max: 3, step: 1, value: st.weeks, oninput: (e) => { st.weeks = Number(e.target.value); render(); } });
+  const seg = h("div", { class: "seg" }, kinds.map(([k, label]) => h("button", { class: k === st.kind ? "on" : "", onclick: (e) => {
+    st.kind = k; st.target = ev[k][0].id; if (k === "port") st.target = ev.default.target;
+    seg.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b === e.target)); targetLbl.textContent = k === "port" ? "Port" : "Supplier"; fillTargets(); load();
+  } }, label)));
+  const counters = [
+    ["held", "Parts held up", (v) => Viz.money(v)],
+    ["products", "Products that can't be built", (v) => Math.round(v).toLocaleString()],
+    ["orders", "Customer orders exposed", (v) => Viz.money(v)],
+    ["revenue", "Revenue at risk", (v) => Viz.money(v)],
+    ["margin", "Gross margin at risk", (v) => Viz.money(v)],
+  ].map(([k, label, fmt]) => ({ k, fmt, el: h("div", { class: "value" }, "—"), box: null, label, chip: h("span", { class: "chip-est" }) }));
+  const cards = h("div", { class: "grid counters" }, counters.map((c) => (c.box = h("div", { class: `card counter c-${c.k}` }, h("div", { class: "label" }, c.label, " ", c.chip), c.el))));
+  const rippleEl = h("div", { class: "ripple-box" });
+  const custEl = h("div"), noteEl = h("div");
+  view(
+    h("div", { class: "page-head" }, h("h1", null, "What if…"), h("p", null, "Pick a disruption and watch it travel through the business: inbound shipments, parts, products, customers and money. Every link comes from the knowledge graph.")),
+    h("div", { class: "card sim-controls" }, seg,
+      h("label", null, targetLbl, targetSel), h("label", null, "Starting", startSel),
+      h("label", { class: "slider" }, h("span", null, "Lasting ", weeksLbl), slider, h("span", { class: "ticks" }, h("i", null, "1 wk"), h("i", null, "2 wks"), h("i", null, "3 wks")))),
+    cards,
+    h("div", { class: "card" }, h("div", { class: "chart-head" }, h("h2", null, "How it ripples"), h("span", { class: "fine" }, "Largest items in each step · click a part, product or customer to open it")), rippleEl),
+    h("div", { class: "grid two", style: "margin-top:14px" }, h("div", { class: "card" }, h("h2", null, "Customers most exposed"), custEl), h("div", { class: "card" }, h("h2", null, "How this is worked out"), noteEl)));
+  let data = null;
+  async function load() {
+    rippleEl.replaceChildren(h("div", { class: "empty" }, "Tracing the graph…"));
+    data = await api("/api/simulate", { kind: st.kind, target: st.target, start: st.start });
+    render();
+  }
+  function render() {
+    if (!data) return;
+    const r = data.results[st.weeks - 1];
+    weeksLbl.textContent = `${st.weeks} week${st.weeks > 1 ? "s" : ""}`;
+    slider.value = st.weeks;
+    const prods = r.layers.find((l) => l.key === "products");
+    const vals = { held: r.held_up, products: prods ? prods.count : 0,
+      orders: r.orders ? r.orders.value : null, revenue: r.money ? r.money.revenue : null, margin: r.money ? r.money.margin : null };
+    for (const c of counters) {
+      if (vals[c.k] == null) { c.box.classList.add("locked"); c.el.textContent = "Not for your role"; c.el.dataset.v = 0; continue; }
+      c.box.classList.remove("locked");
+      Viz.countTo(c.el, vals[c.k], c.fmt);
+      if (c.k === "revenue" || c.k === "margin") { c.chip.textContent = r.money.exact ? "from scenario plan" : "estimate"; c.chip.className = `chip-est ${r.money.exact ? "exact" : ""}`; }
+    }
+    Viz.ripple(rippleEl, data, r, { onPick: (id) => { location.hash = `#/entity/${encodeURIComponent(id)}`; } });
+    const cust = r.layers.find((l) => l.key === "customers");
+    custEl.replaceChildren(cust ? bars(cust.items.slice(0, 10).map((c) => ({ entity: c, value: c.value_usd, display: `${c.value} · ${c.detail}` })))
+      : h("div", { class: "empty" }, "Your role can't see customers."));
+    noteEl.replaceChildren(...[
+      h("p", { class: "muted" }, data.method),
+      h("p", { class: "muted" }, `Orders counted: requested ${r.order_window[0]} to ${r.order_window[1]}.`),
+      data.hidden.length ? h("div", { class: "notice" }, `Hidden for your role: ${data.hidden.join(", ")}.`) : null,
+      st.kind === "port" && S.me.insights.includes("CQ02") ? h("a", { href: "#/insights/CQ02" }, "Open the validated answer for the planned closure →") : null].filter(Boolean));
+  }
+  await load();
+}
+
+// ------------------------------------------------------------------ hidden risks: what the ERP says vs. what the graph knows
+async function reveal() {
+  const d = await api("/api/reveal");
+  const a1 = d.act1, a2 = d.act2, s = d.stats;
+  const act = (n, title, ask, erpLine, truthLine, draw) => {
+    const box = h("div", { class: "reveal-box" }), cap = h("div", { class: "reveal-cap" });
+    const seg = h("div", { class: "seg" });
+    const set = (truth) => {
+      seg.querySelectorAll("button").forEach((b, i) => b.classList.toggle("on", (i === 1) === truth));
+      cap.replaceChildren(truth ? truthLine : erpLine); cap.className = `reveal-cap ${truth ? "truth" : ""}`;
+      draw(box, truth);
+    };
+    seg.append(h("button", { onclick: () => set(false) }, "What the ERP says"), h("button", { onclick: () => set(true) }, "What the graph knows"));
+    const card = h("div", { class: "card reveal-card" }, h("div", { class: "chart-head" }, h("div", null, h("div", { class: "act" }, `Act ${n}`), h("h2", null, title), h("p", { class: "muted sub" }, ask)), seg), box, cap);
+    return [card, set];
+  };
+  const [c1, set1] = act(1, `Is the ${a1.part.name.toLowerCase()} dual-sourced?`, "The ERP lists two vendors for it, splitting supply 60/40.",
+    h("span", null, "Two vendors, two records, two shares of supply. Any risk report built on the ERP calls this part safe."),
+    h("span", null, h("strong", null, "It's one company."), ` Both records share a tax ID, so the graph merged them: the part is single-sourced, and ${a1.products.length} products`,
+      a1.orders ? ` and ${a1.orders.value} of open orders (${a1.orders.count.toLocaleString()} order lines)` : "", " depend on it."),
+    (el, truth) => Viz.revealDuplicate(el, a1, truth));
+  const [c2, set2] = act(2, "Are these three suppliers independent?", "Three tier-2 suppliers in China, with different names and no link between them in any system.",
+    h("span", null, "Three suppliers, three risk scores. Spreading purchases across them looks like good risk management."),
+    h("span", null, h("strong", null, `They share a parent: ${a2.parent.name}.`), ` Trouble there reaches ${a2.tier1.length} of our direct suppliers, ${a2.parts.length} parts and ${a2.products} finished products.`),
+    (el, truth) => Viz.revealParent(el, a2, truth));
+  const tiles = [[s.duplicates, "duplicate vendor records merged"], [s.sheet_names, "supplier names typed in spreadsheets, matched"],
+    [s.steward, "uncertain matches decided by a data steward"], [s.single_sourced, "parts with only one real supplier"]];
+  const tileEls = tiles.map(([v, label]) => { const el = h("div", { class: "value" }, "0"); return [h("div", { class: "card stat" }, el, h("div", { class: "label" }, label)), el, v]; });
+  view(
+    h("div", { class: "page-head" }, h("h1", null, "Hidden risks"), h("p", null, "Your systems each tell part of the story. Joined in the knowledge graph, records that look unrelated turn out to be the same company, or the same family. Flip each view to see what changes.")),
+    c1, c2,
+    h("div", { class: "area-title" }, "Act 3 · How common is this?"),
+    h("div", { class: "grid stats4" }, tileEls.map((x) => x[0])),
+    h("div", { class: "footer-src" }, h("span", null, "Matches come from the entity-resolution crosswalks (tax IDs, names, steward decisions)"), h("span", null, `Data snapshot ${S.me.cycle.snapshot}`)));
+  set1(false); set2(false);
+  tileEls.forEach(([, el, v], i) => setTimeout(() => Viz.countTo(el, v, (x) => Math.round(x).toLocaleString(), 1200), 300 + i * 150));
 }
 
 function alertCard(a) {

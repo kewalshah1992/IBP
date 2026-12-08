@@ -629,9 +629,11 @@ the client's sandbox.
 ## The Vera IBP app
 
 `docs/app.md` describes a small web app over the access layer, so business users
-can see the graph the way they would use it: sign in as a person, see the
-cycle's KPIs and alerts, open the insights their role can answer, explore any
-record and its connections, and compare plans. It adds no new data path: every
+can see the graph the way they would use it: sign in as a person, see a
+control tower (KPIs, a supply network map, capacity, EBITDA bridge, order
+book), run what-if disruptions that ripple through the graph, see hidden risks
+the ERP misses, open the insights their role can answer, explore any record and
+its connections, and compare plans. It adds no new data path: every
 screen calls `vera_ekg.access` with the signed-in persona, so access rules are
 enforced in one place.
 
@@ -651,6 +653,11 @@ enforced in one place.
 
 - A click-through demo was the wrong shape: people asked "what would I see on
   Monday?" The rebuilt app starts from a named person and their home page.
+- Charts alone didn't impress: what landed was what a dashboard can't do, a
+  disruption tracing through the graph and the ERP's "two vendors" collapsing
+  into one company. Lead with those.
+- Tie every simulated number back to a validated one. The 2-week closure in
+  What-if reproduces CQ02 exactly; other durations are labeled estimates.
 - Several questions were first hidden from the very roles that ask them,
   because metric definitions live in another domain. Record question owners
   explicitly and test them.
