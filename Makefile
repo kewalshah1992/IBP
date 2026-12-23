@@ -1,4 +1,4 @@
-.PHONY: setup data lakehouse graph validate tour app build docs test lint lint-ontology
+.PHONY: setup data lakehouse graph validate tour app export build docs test lint lint-ontology
 
 # Create a virtual environment and install the project with dev tools.
 setup:
@@ -28,6 +28,10 @@ tour:
 # Run the Vera IBP web app on http://127.0.0.1:8000 (needs `make build` first). See docs/app.md.
 app:
 	.venv/bin/python -m vera_ekg.webapp
+
+# Copy the gold tables and the graph into exports/halvern.duckdb and CSVs, for other tools. See docs/data.md.
+export:
+	.venv/bin/python -m vera_ekg.export
 
 # Everything: data, the lakehouse, the graph, then validation.
 build: data lakehouse graph validate

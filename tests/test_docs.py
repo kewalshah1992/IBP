@@ -17,7 +17,7 @@ GENERATED = {
     gen_docs.DICTIONARY_DOC: gen_docs.render_data_dictionary,
 }
 HAND_WRITTEN = [REPO_ROOT / "README.md"] + [
-    REPO_ROOT / "docs" / f for f in ("app.md", "playbook.md", "playbook-simple.md", "runbook.md", "porting.md", "plan.md")]
+    REPO_ROOT / "docs" / f for f in ("app.md", "data.md", "playbook.md", "playbook-simple.md", "runbook.md", "porting.md", "plan.md")]
 
 
 @pytest.mark.parametrize("path", list(GENERATED), ids=lambda p: p.name)
@@ -29,7 +29,7 @@ def _paths(text: str) -> set[str]:
     out = set()
     for tok in re.findall(r"`([^`\s]+)`", text) + re.findall(r"\]\(([^)\s]+)\)", text):
         tok = tok.split("#")[0].removeprefix("../").removeprefix("./")
-        if "/" not in tok or tok.startswith(("http", "data/", "warehouse/", "/", "~")) or re.search(r"[*<>{}$]", tok):
+        if "/" not in tok or tok.startswith(("http", "data/", "warehouse/", "exports/", "/", "~")) or re.search(r"[*<>{}$]", tok):
             continue
         if re.match(r"^[\w./-]+$", tok) and ("." in tok.rsplit("/", 1)[-1] or tok.endswith("/")):
             out.add(tok)
