@@ -1,4 +1,4 @@
-.PHONY: setup data lakehouse graph validate tour app export build docs test lint lint-ontology
+.PHONY: setup data lakehouse graph validate tour app export sop-data build docs test lint lint-ontology
 
 # Create a virtual environment and install the project with dev tools.
 setup:
@@ -32,6 +32,10 @@ app:
 # Copy the gold tables and the graph into exports/halvern.duckdb and CSVs, for other tools. See docs/data.md.
 export:
 	.venv/bin/python -m vera_ekg.export
+
+# Dummy data for the S&OP pilot demo (Ostrand Home, 80 tables) in data/sop/. See docs/sop-data.md.
+sop-data:
+	.venv/bin/python -m vera_ekg.sop
 
 # Everything: data, the lakehouse, the graph, then validation.
 build: data lakehouse graph validate
