@@ -40,6 +40,7 @@ All eight phases of the prototype are done. On the mock data:
 
 | Document | For | Kind |
 |---|---|---|
+| [`docs/sop-data.md`](docs/sop-data.md) | Dummy data for the S&OP pilot demo: a client-sized company in 80 tables, with planted stories | Hand-written |
 | [`docs/data.md`](docs/data.md) | Where the data is, how to look at it, and how other applications can use it | Hand-written |
 | [`docs/app.md`](docs/app.md) | The Vera IBP app: signing in by role, the screens, a walkthrough | Hand-written |
 | [`docs/playbook-simple.md`](docs/playbook-simple.md) | The playbook in plain language, for non-engineers | Hand-written |
@@ -65,6 +66,7 @@ make build      # data, lakehouse, graph and validation, stopping at the first f
 make tour       # a short tour of the access layer
 make app        # the Vera IBP web app at http://127.0.0.1:8000 (see docs/app.md)
 make export     # copy the data to exports/halvern.duckdb and CSVs for other tools (see docs/data.md)
+make sop-data   # dummy data for the S&OP pilot demo in data/sop/ (see docs/sop-data.md)
 make test       # the test suite (about 70 seconds)
 ```
 
